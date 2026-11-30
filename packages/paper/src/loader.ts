@@ -5,7 +5,7 @@ export interface WasmEditor {
   setAuthor(name: string): void;
   execute(command: string, params: string): string;
   load(name: string, bytes: Uint8Array, format?: string, password?: string): string;
-  export(format: string): Uint8Array;
+  export(format: string): Uint8Array<ArrayBuffer>;
   destroy(): void;
   free(): void;
 }

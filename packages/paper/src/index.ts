@@ -51,25 +51,25 @@ export interface EditorEvents {
   selectionchange: { document: number; anchor: unknown; focus: unknown };
   dirty: { dirty: boolean };
   /** File › Save or Save As inside the editor: the host decides where the file goes. */
-  save: { name: string; saveAs: boolean; bytes: Uint8Array };
+  save: { name: string; saveAs: boolean; bytes: Uint8Array<ArrayBuffer> };
 }
 
 export interface CreateOptions {
   /** `ribbon` (default): the full interface. `pages`: the pages alone, for a host with its own toolbar. */
-  ui?: 'ribbon' | 'pages';
+  ui?: 'ribbon' | 'pages' | undefined;
   /** Where `paper_web.js` and `paper_web_bg.wasm` are served; default: the package's `wasm/` folder. */
-  assets?: string | URL;
+  assets?: string | URL | undefined;
   /** The name comments and tracked changes are signed with. Display metadata, not authentication. */
-  author?: string;
+  author?: string | undefined;
 }
 
 export interface LoadOptions {
   /** The file's format; default: from the name's extension, then from its content. */
-  format?: ImportFormat;
+  format?: ImportFormat | undefined;
   /** The name the document gets; default: the `File`'s name, or `document`. */
-  name?: string;
+  name?: string | undefined;
   /** Opens an encrypted Word or OpenDocument file. */
-  password?: string;
+  password?: string | undefined;
 }
 
 export interface LoadResult {
@@ -135,7 +135,7 @@ export class PaperEditor {
   }
 
   /** The document as a file of `format`. A copy, not a save. */
-  async export(format: ExportFormat): Promise<Uint8Array> {
+  async export(format: ExportFormat): Promise<Uint8Array<ArrayBuffer>> {
     const inner = this.#live();
     try {
       return inner.export(format);

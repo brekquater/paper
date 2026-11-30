@@ -60,3 +60,17 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  # The React adapter (packages/paper-react): built against the core above, tested in jsdom.
+  sdk-react:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+        working-directory: packages/paper
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: packages/paper-react

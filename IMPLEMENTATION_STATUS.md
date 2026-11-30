@@ -184,6 +184,20 @@ generated from the engine source, and CI's `commands_ts_matches_the_registry` ch
 real registry), the wasm build and the Chromium test (`npm run test:browser`). Import warnings are
 not reported by the engine yet (M4); `load` returns an empty list.
 
+## M3: React adapter (in progress, 2026-11-30)
+
+`packages/paper-react` (`@brekquater/paper-react`, private, not published): `<PaperEditor>` with
+`ui`, `assets`, `author`, `document` (controlled: a new object opens it), `className`/`style`,
+`onReady`/`onError` and the four event props; the `ref` is the core editor. Unmount destroys the
+editor, also before start-up finishes. Demo: `examples/react` (mount/unmount, ribbon or pages,
+open, download). Found on the way and fixed in the core: `export` and `save` bytes are typed
+`Uint8Array<ArrayBuffer>` so they go straight into a `Blob`; optional options accept `undefined`.
+
+Verified locally: strict build, type tests (including the demo) and 6 jsdom tests (mount, ref,
+Strict Mode and three mount/unmount cycles, unmount during start-up, `ui` remount and start-up
+error, controlled document, event props). Not yet run: the demo against the real wasm.
+Still to do in M3: ribbon presets and toolbar configuration, permissions, fullscreen.
+
 ## Milestones
 
 - [x] M0 — baseline audit (done 2026-11-22)
