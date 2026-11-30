@@ -191,8 +191,6 @@ pub struct FieldForm {
     pub code: String,
     #[serde(skip)]
     bookmarks: Vec<String>,
-    #[serde(skip)]
-    merge_fields: Vec<String>,
     /// Paragraph and character style names, for STYLEREF.
     #[serde(skip)]
     styles: Vec<String>,
@@ -215,7 +213,6 @@ impl FieldForm {
             codes: false,
             code: String::new(),
             bookmarks,
-            merge_fields: app.session.merge.headers.clone(),
             style_switches: String::new(),
             styles: {
                 let mut v: Vec<String> = app
@@ -245,7 +242,6 @@ impl FieldForm {
         self.target = match field_kind(name) {
             FieldKind::Bookmark => self.bookmarks.first().cloned().unwrap_or_default(),
             FieldKind::Sequence => "Figure".into(),
-            FieldKind::Merge => self.merge_fields.first().cloned().unwrap_or_default(),
             FieldKind::Style => self
                 .styles
                 .iter()
@@ -413,15 +409,6 @@ impl FieldForm {
             }
             FieldKind::Merge => {
                 text_field(ui, "field_merge", &word("Field name:"), &mut self.target);
-                if !self.merge_fields.is_empty() {
-                    let rows: Vec<Label> = self.merge_fields.iter().map(|m| Label::from(m.clone())).collect();
-                    let current = self.merge_fields.iter().position(|m| *m == self.target);
-                    if let Some(at) = select_index(ui, &word("Merge fields:"), &rows, current)
-                        && let Some(m) = self.merge_fields.get(at)
-                    {
-                        self.target.clone_from(m);
-                    }
-                }
             }
             FieldKind::Style => {
                 let rows: Vec<Label> = self.styles.iter().map(|n| Label::from(n.clone())).collect();

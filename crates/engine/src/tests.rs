@@ -6263,54 +6263,6 @@ fn document_id_changes_only_when_the_document_is_replaced() {
     assert_ne!(s.document_id(), second);
 }
 
-/// Envelopes, Labels and Finish & Merge open a new, untitled document beside the main one, as Word
-/// does, and like New its undo history starts afresh. Undo/Redo across documents would put the
-/// wrong document under a file (Undo, Save As, Redo, Save wrote the envelope over the saved file),
-/// so it isn't offered. The main document stays open as it was, with no undo step for the command.
-#[test]
-fn mailings_results_are_new_untitled_documents() {
-    let dir = std::env::temp_dir().join(format!("paper-engine-mailings-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let original = dir.join("letter.docx");
-    let saved_as = dir.join("saved-as.docx");
-    let on_file = |p: &std::path::Path| crate::io::open_path(p).unwrap().plain_text(StoryRef::Body);
-    for id in ["mailings.envelopes", "mailings.labels", "mailings.finish"] {
-        let mut s = s();
-        run(&mut s, "mailings.recipients", json!({"csv": "First Name\nAda\nAlan"}));
-        run(&mut s, "text.insert", json!({"text": "Dear "}));
-        run(&mut s, "mailings.insertField", json!({"field": "First Name"}));
-        run(&mut s, "file.save", json!({"path": original.to_string_lossy()}));
-        let on_disk = std::fs::read(&original).unwrap();
-        run(&mut s, "text.insert", json!({"text": ", unsaved"}));
-        let before = text(&s);
-        let document = s.document_id();
-
-        let undo_steps = s.undo_labels().len();
-        run(&mut s, id, json!({}));
-        let result = text(&s);
-        assert_ne!(result, before, "{id}: the result is the active document");
-        assert_ne!(s.document_id(), document, "{id}: a different document");
-        let main = s.with_document(document, |s| (text(s), s.undo_labels().len())).unwrap();
-        assert_eq!(main, (before.clone(), undo_steps), "{id}: the main document stays open as it was");
-        assert_eq!(s.path, None, "{id}: the result is untitled");
-        assert_eq!(run(&mut s, "file.save", json!({}))["saved"], false, "{id}: Save asks where (Save As)");
-        assert_eq!(std::fs::read(&original).unwrap(), on_disk, "{id}: the original file is untouched");
-
-        // Undo doesn't bring the old document back under the new one's identity; Redo can't
-        // put the result back under a file saved in between.
-        run(&mut s, "edit.undo", json!({}));
-        assert_eq!(text(&s), result, "{id}: history starts afresh, like New");
-        run(&mut s, "file.saveAs", json!({"path": saved_as.to_string_lossy()}));
-        let written = on_file(&saved_as);
-        run(&mut s, "edit.redo", json!({}));
-        assert_eq!(text(&s), result, "{id}: nothing to redo");
-        run(&mut s, "file.save", json!({}));
-        assert_eq!(on_file(&saved_as), written, "{id}: the saved file still holds what was saved");
-    }
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 /// A note.txt opened and saved stayed unsaved, so closing asked to save it forever. Saving
 /// the document's own file is a save in any format; Save As to plain text elsewhere is a copy.
 #[cfg(not(target_arch = "wasm32"))]
@@ -12312,40 +12264,6 @@ fn a_rejected_comparison_keeps_the_current_versions() {
     assert_eq!(s.versions.len(), 1, "a rejected comparison discarded the current document's snapshot");
     assert_eq!(s.path.as_deref(), Some(std::path::Path::new("original.docx")));
     assert_eq!(s.file_name.as_deref(), Some("original.docx"));
-}
-
-/// A mailing result opens beside a protected source document, which keeps its save target,
-/// versions, password and text.
-#[test]
-fn a_mailing_result_beside_a_protected_document_keeps_its_file_identity() {
-    use paper_doc::{CharProps, InlineObject};
-
-    let mut s = Session::new(paper_doc::Document::from_text("Protected source."));
-    s.path = Some(std::path::PathBuf::from("source.docx"));
-    s.file_name = Some("source.docx".into());
-    s.run("file.versions", &json!({"save": "snapshot"})).unwrap();
-    let end = s.doc.end_of(StoryRef::Body);
-    s.doc.insert_object(&end, InlineObject::PermEnd { id: 1 }, &CharProps::default()).unwrap();
-    let start = s.doc.start_of(StoryRef::Body);
-    s.doc.insert_object(&start, InlineObject::PermStart { id: 1, group: String::new(), editor: s.author.clone() }, &CharProps::default()).unwrap();
-    s.run("review.restrict", &json!({"mode": "readOnly"})).unwrap();
-    let before = s.doc.clone();
-    let before_id = s.document_id();
-    let before_dirty = s.dirty;
-    s.password = Some(crate::io::Password::new("synthetic file password"));
-    s.bib_style = "Chicago".into();
-
-    s.run("mailings.envelopes", &json!({"delivery": "Recipient"})).unwrap();
-    assert_ne!(s.document_id(), before_id, "the envelope is a new document");
-    s.activate(before_id).unwrap();
-    assert_eq!(s.doc, before);
-    assert_eq!(s.versions.len(), 1);
-    assert_eq!(s.path.as_deref(), Some(std::path::Path::new("source.docx")));
-    assert_eq!(s.file_name.as_deref(), Some("source.docx"));
-    assert_eq!(s.document_id(), before_id);
-    assert_eq!(s.dirty, before_dirty);
-    assert_eq!(s.password.as_ref().map(crate::io::Password::as_str), Some("synthetic file password"));
-    assert_eq!(s.bib_style, "Chicago");
 }
 
 /// File › Info › Inspect Document finds hidden text by its effective formatting (direct,

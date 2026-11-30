@@ -75,7 +75,6 @@ pub struct DocState {
     pub(super) picture_looks: std::collections::HashMap<String, crate::cmd::objects::PictureLook>,
     pub(super) versions: Vec<(String, String, Document)>,
     pub(super) bib_style: String,
-    pub(super) merge: crate::cmd::mailings::MergeState,
     pub(super) math: Option<MathEdit>,
     pub(super) password: Option<crate::io::Password>,
     pub(super) also_selected: Vec<Pos>,
@@ -128,7 +127,6 @@ impl DocState {
             picture_looks: Default::default(),
             versions: Vec::new(),
             bib_style,
-            merge: Default::default(),
             math: None,
             password: None,
             also_selected: Vec::new(),
@@ -227,7 +225,6 @@ impl Session {
             picture_looks: _,
             versions: _,
             bib_style: _,
-            merge: _,
             math: _,
             password: _,
             also_selected: _,
@@ -324,7 +321,6 @@ impl Session {
             picture_looks,
             versions,
             bib_style,
-            merge,
             math,
             password,
             also_selected,
@@ -370,7 +366,6 @@ impl Session {
         swap(&mut self.picture_looks, picture_looks);
         swap(&mut self.versions, versions);
         swap(&mut self.bib_style, bib_style);
-        swap(&mut self.merge, merge);
         swap(&mut self.math, math);
         swap(&mut self.password, password);
         swap(&mut self.also_selected, also_selected);

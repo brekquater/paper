@@ -263,29 +263,6 @@ References|Table of Authorities|Mark Citation|references.markCitation
 References|Table of Authorities|Insert Table of Authorities|references.tableOfAuthorities
 References|Table of Authorities|Update Table|references.updateAuthorities
 References|Fields|Update Fields|references.updateFields
-Mailings|Create|Envelopes|mailings.envelopes
-Mailings|Create|Labels|mailings.labels
-Mailings|Start Mail Merge|Start Mail Merge|mailings.start
-Mailings|Start Mail Merge|Select Recipients|mailings.recipients
-Mailings|Start Mail Merge|Edit Recipient List|mailings.editRecipients
-Mailings|Start Mail Merge|Filter Recipients|mailings.filterRecipients
-Mailings|Start Mail Merge|Sort Recipients|mailings.sortRecipients
-Mailings|Write & Insert Fields|Highlight Merge Fields|mailings.highlightFields
-Mailings|Write & Insert Fields|Address Block|mailings.addressBlock
-Mailings|Write & Insert Fields|Greeting Line|mailings.greetingLine
-Mailings|Write & Insert Fields|Insert Merge Field|mailings.insertField
-Mailings|Write & Insert Fields|Rules|mailings.rules
-Mailings|Write & Insert Fields|Match Fields|mailings.matchFields
-Mailings|Preview Results|Preview Results|mailings.preview
-Mailings|Preview Results|Next Record|mailings.next
-Mailings|Preview Results|Previous Record|mailings.previous
-Mailings|Preview Results|First Record|mailings.first
-Mailings|Preview Results|Last Record|mailings.last
-Mailings|Preview Results|Go to Record|mailings.goToRecord
-Mailings|Preview Results|Find Recipient|mailings.findRecipient
-Mailings|Preview Results|Check for Errors|mailings.checkErrors
-Mailings|Finish|Finish & Merge|mailings.finish
-Mailings|Finish|Print Documents|mailings.printDocuments
 Review|Proofing|Spelling & Grammar|review.spelling
 Review|Proofing|Thesaurus|review.thesaurus
 Review|Proofing|Word Count|review.wordCount

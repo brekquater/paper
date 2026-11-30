@@ -122,7 +122,6 @@ impl Session {
             versions: _,
             building_blocks: _,
             bib_style: _,
-            merge: _,
             ui_requests: _,
             document_id: _,
             // The untitled name and when the document was made: not edits.

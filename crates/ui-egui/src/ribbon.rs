@@ -24,7 +24,6 @@ mod home;
 mod insert;
 mod language;
 mod layout;
-mod mailings;
 mod picture;
 mod references;
 mod review;
@@ -55,10 +54,9 @@ pub(crate) use language::{
 };
 pub(crate) use language::{display_name, language_list, language_name, same_language, tag_for_pack};
 use layout::layout;
-use mailings::mailings;
 use picture::picture_format;
 use references::references;
-use review::{developer, help, review};
+use review::{developer, review};
 use shape::shape_format;
 use table::{table_design, table_layout};
 use tabs::reading_toolbar;
@@ -219,11 +217,9 @@ fn tab_body(row: &mut RibbonRow<'_>, app: &mut WordApp, tab: &str) {
         "Design" => design(row, app),
         "Layout" => layout(row, app),
         "References" => references(row, app),
-        "Mailings" => mailings(row, app),
         "Review" => review(row, app),
         "View" => view(row, app),
         "Developer" => developer(row, app),
-        "Help" => help(row, app),
         "Table Design" => table_design(row, app),
         "Table Layout" => table_layout(row, app),
         "Equation" if app.session.math.is_some() => crate::equation_tab::show(row, app),

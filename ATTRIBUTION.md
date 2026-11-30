@@ -33,7 +33,6 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `crates/ui-egui/icons/addShape.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/addText.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/addins.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/addressBlock.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/align.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/alignCenter.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/alignLeft.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
@@ -72,7 +71,6 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `crates/ui-egui/icons/chartData.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/chartTitle.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/check.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/checkErrors.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/chevronDoubleRight.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/chevronDown.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/chevronLeft.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
@@ -109,13 +107,11 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `crates/ui-egui/icons/drawTable.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/dropCap.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/dropdown.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/editRecipients.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/editor.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/effects.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/effectsDesign.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/enclose.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/endnote.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/envelope.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/equation.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/eraser.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/export.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
@@ -134,15 +130,12 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `crates/ui-egui/icons/footnote.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/formula.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/fullScreen.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/greetingLine.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/gridlines.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/group.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/grow.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/header.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/help.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/hideInk.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/highlight.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/highlightFields.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/highlightNoColor.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/homeFolder.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/hyphenation.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
@@ -162,7 +155,6 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `crates/ui-egui/icons/interfaceTheme.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/italic.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/justify.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/labels.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/language.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/lasso.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/last.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
@@ -172,14 +164,12 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `crates/ui-egui/icons/lineSpacing.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/link.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/macros.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/mailMerge.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/margins.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/markCitation.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/markEntry.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/markup.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/matchFields.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/merge.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/mergeField.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/minus.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/models3d.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/more.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
@@ -237,7 +227,6 @@ The UI icons are SVG files in `crates/ui-egui/icons/`, one row each below. Gener
 | `crates/ui-egui/icons/protect.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/quickParts.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/readMode.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
-| `crates/ui-egui/icons/recipients.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/recover.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/redo.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |
 | `crates/ui-egui/icons/reject.svg` | Upstream engine authors (see NOTICE) | original: code-drawn icons exported as SVG, text glyphs redrawn as paths | Apache-2.0 | UI icon |

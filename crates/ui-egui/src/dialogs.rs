@@ -17,8 +17,6 @@ mod forms;
 pub(crate) mod host;
 mod link;
 mod macros;
-mod mailings;
-pub(crate) mod merge_dialogs;
 mod page_setup;
 mod paragraph;
 mod paste_special;
@@ -33,8 +31,6 @@ pub(crate) use find::{NOT_IN_SEARCH, SEARCH_SUGGESTIONS, find_in_navigation_pane
 pub use forms::{CustomPropertiesForm, TableForm, TableProperties};
 #[cfg(test)]
 pub(crate) use host::close_all;
-#[cfg(test)]
-pub(crate) use mailings::{FilterRow, RecipientDraft, RecipientFilter, RecipientListDialog, hold_rows, merge_order, visible_recipients};
 pub(crate) use page_setup::PAPER_LABELS;
 
 /// Opens the dialog `name` for a script, a button or a command, with `params`; the module of the name reads what it
@@ -73,8 +69,8 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         }
         "wordCount" | "zoom" => dialogs_view::open(app, name, params, parent),
         "tableProperties" | "customProperties" => forms::open(app, name, params, parent),
-        "lineNumbers" | "hyphenation" | "manualHyphenation" | "language" | "envelopes" | "labels" | "tableFormula" | "tableSort" | "splitCells"
-        | "textToTable" | "tableToText" | "pictureSize" | "pageNumbers" => dialogs_layout::open(app, name, params, parent),
+        "lineNumbers" | "hyphenation" | "manualHyphenation" | "language" | "tableFormula" | "tableSort" | "splitCells" | "textToTable"
+        | "tableToText" | "pictureSize" | "pageNumbers" => dialogs_layout::open(app, name, params, parent),
         "caption" | "captionNumbering" | "newLabel" | "crossReference" | "index" | "markEntry" | "toc" | "tocOptions" | "tocStyles"
         | "tableOfFigures" | "sourceManager" | "editSource" | "createSource" => dialogs_refs::open(app, name, params, parent),
         "compare" | "combine" | "autoCorrect" => dialogs_review::open(app, name, params, parent),
@@ -91,9 +87,6 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         "manageStyles" => styles::open(app, name, params, parent),
         "templates" | "organizer" => dialogs_templates::open(app, name, params, parent),
         "newTableStyle" | "modifyTableStyle" => dialogs_table_style::open(app, name, params, parent),
-        "recipientList" | "newRecipientList" => mailings::open(app, name, params, parent),
-        "insertMergeField" | "selectTable" | "findRecipient" | "mergeRecords" | "printRecords" | "ruleIf" | "ruleSkipIf" | "matchFields"
-        | "checkErrors" => merge_dialogs::open(app, name, params, parent),
         _ => None,
     }
 }

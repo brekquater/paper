@@ -1,5 +1,5 @@
-//! Layout, Review and Mailings dialogs: Line Numbers, Hyphenation (with Manual…), Language,
-//! Envelopes and Labels, Formula, Sort, Split Cells, Convert Text to Table and Convert to Text,
+//! Layout and Review dialogs: Line Numbers, Hyphenation (with Manual…), Language,
+//! Formula, Sort, Split Cells, Convert Text to Table and Convert to Text,
 //! Size and Format Page Numbers. Each is one [`WordForm`]; OK runs its command (`layout.lineNumbers`,
 //! `layout.hyphenation`, `review.language`, `table.formula`, `table.sort`, `table.split`,
 //! `table.fromText`, `table.toText`, `picture.size`, `layout.pageNumberFormat`), so scripts and
@@ -18,16 +18,10 @@ use crate::WordApp;
 use crate::dialogs::host::{DialogHooks, open_form, open_form_with};
 
 mod page;
-pub(crate) mod print;
 mod table;
 mod text;
 
 pub use page::{PageNumbersForm, SizeForm};
-#[cfg(test)]
-pub(crate) use print::envelope_label;
-#[cfg(test)]
-use print::product_label;
-pub use print::{EnvelopeForm, LabelsForm};
 pub use table::{FORMULA_FUNCTIONS, FormulaForm, SortForm, SplitCellsForm, TableToTextForm, TextToTableForm};
 #[cfg(test)]
 use text::language_name;
@@ -35,7 +29,7 @@ pub use text::{HyphenationForm, LANGUAGES, LanguageForm, LineNumbersForm, Manual
 
 /// Opens the dialog `ui.dialog` names, over `parent` when given; `None` for a name this module does not own or when
 /// there is nothing to show (the table and picture dialogs need their selection).
-pub(crate) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>) -> Option<DialogId> {
+pub(crate) fn open(app: &mut WordApp, name: &str, _params: &Value, parent: Option<DialogId>) -> Option<DialogId> {
     Some(match name {
         "lineNumbers" => {
             let form = LineNumbersForm::read(app);
@@ -53,7 +47,6 @@ pub(crate) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option
             let form = LanguageForm::read(app);
             open_form(app, parent, form)
         }
-        "envelopes" | "labels" => return print::open(app, name, params, parent),
         "tableFormula" => {
             let form = FormulaForm::read(app)?;
             open_form(app, parent, form)

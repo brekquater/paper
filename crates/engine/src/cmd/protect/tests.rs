@@ -445,30 +445,6 @@ fn the_post_check_compares_the_glossary() {
     assert!(!super::outside_unchanged(&before, &after, "someone"), "a relanguaged building block is a change");
 }
 
-/// Read only, no exceptions: going to a header the document doesn't have doesn't create
-/// one, and loading or filtering recipients doesn't rewrite the merge fields' shown results
-/// (both used to change the document from a non-mutating command).
-#[test]
-fn read_only_navigation_and_recipients_leave_the_document_alone() {
-    let mut s = Session::new(Document::from_text("Dear name,"));
-    select(&mut s, "name");
-    s.run("mailings.insertField", &json!({"field": "Name"})).unwrap();
-    s.run("mailings.recipients", &json!({"rows": [{"Name": "Ada"}, {"Name": "Bob"}]})).unwrap();
-    s.run("mailings.preview", &json!({"value": true})).unwrap();
-    assert!(s.doc.plain_text(StoryRef::Body).contains("Ada"));
-    s.run("review.restrict", &json!({"mode": "readOnly"})).unwrap();
-    let (before, depth) = (s.doc.clone(), s.undo_depth());
-    assert!(s.run("insert.editHeader", &json!({})).is_err());
-    assert!(s.run("insert.editFooter", &json!({})).is_err());
-    s.run("mailings.recipients", &json!({"rows": [{"Name": "Cyd"}]})).unwrap();
-    s.run("mailings.filterRecipients", &json!({"rules": [{"field": "Name", "op": "equal", "value": "Cyd"}]})).unwrap();
-    s.run("mailings.sortRecipients", &json!({"field": "Name", "descending": true})).unwrap();
-    s.run("mailings.editRecipients", &json!({"rows": [{"Name": "Dee"}]})).unwrap();
-    assert!(s.run("mailings.next", &json!({})).is_err());
-    assert_eq!(s.doc, before);
-    assert_eq!(s.undo_depth(), depth);
-}
-
 #[test]
 fn forms_mode_allows_edits_only_inside_fillable_controls() {
     let mut s = Session::new(Document::from_text("Locked intro.\nPick size.\nFill name.\nLocked end."));
