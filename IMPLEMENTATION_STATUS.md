@@ -201,6 +201,11 @@ container's Fullscreen API). The demo (`examples/react`) has every setting: moun
 or pages, full or basic toolbar, read-only, a host Bold button greyed by `canExecute`,
 fullscreen, open and download. Investigation: `docs/M3_UI_CONFIG_FINDINGS.md`.
 
+CI job `browser` (2026-11-30): builds the web wasm as Pages does, then runs both Chromium tests
+against it (no GPU; WebGL through SwiftShader): the SDK through `examples/vanilla` and the React
+demo (canvas fills its element, three mount/unmount cycles, read-only refuses and greys out, the
+basic toolbar has no File tab, a controlled document opens, export). Its first run is on PR #12.
+
 Permissions (2026-11-30): a host policy on the engine session
 (`crates/engine/src/policy.rs`: `readOnly` refuses every command whose spec `mutates`, `deny` takes
 ids and `prefix.*`), checked in `Session::run_command` and `Session::why_disabled`, so a refused
