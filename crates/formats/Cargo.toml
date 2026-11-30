@@ -8,11 +8,6 @@ description = "Paper import/export: plain text, Markdown, HTML, RTF, OpenDocumen
 [lints]
 workspace = true
 
-[features]
-# `sheet::xls_fixture`, the binary workbook builder other crates' tests share; turned on only as a
-# dev-dependency, so never built into the app.
-test-support = ["craft-xls/test-support"]
-
 [dependencies]
 paper-doc = { workspace = true }
 paper-docx = { workspace = true }
@@ -25,10 +20,6 @@ craft-html = { workspace = true }
 craft-latex = { workspace = true }
 craft-math = { workspace = true }
 craft-mime = { workspace = true }
-craft-sheet = { workspace = true }
-craft-ods = { workspace = true }
-craft-xls = { workspace = true }
-craft-xlsx = { workspace = true }
 craft-zip = { workspace = true }
 paper-geom = { workspace = true, features = ["image"] }
 craft-metafile = { workspace = true }

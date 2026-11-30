@@ -454,11 +454,80 @@ pub(super) fn customize_ribbon(s: &mut Session, v: &Value) -> CmdResult {
     Ok(Value::Object(out))
 }
 
+/// The field separator: whichever of `,` `;` and tab the first non-blank record (outside quotes) uses most.
+fn csv_separator(text: &str) -> char {
+    let mut quoted = false;
+    let mut unquoted = String::new();
+    // A quoted header may span physical lines; infer from the first complete record.
+    for c in text.split_inclusive(['\n', '\r']).skip_while(|line| line.trim().is_empty()).flat_map(str::chars) {
+        if c == '"' {
+            quoted = !quoted;
+        } else if !quoted {
+            if c == '\n' || c == '\r' {
+                break;
+            }
+            unquoted.push(c);
+        }
+    }
+    [',', ';', '\t'].into_iter().max_by_key(|c| unquoted.matches(*c).count()).unwrap_or(',')
+}
+
+/// Ends the current row: kept when it has any non-empty field, otherwise dropped.
+fn push_csv_row(rows: &mut Vec<Vec<String>>, row: &mut Vec<String>) {
+    if row.iter().any(|x| !x.is_empty()) {
+        rows.push(std::mem::take(row));
+    } else {
+        row.clear();
+    }
+}
+
+/// Parse CSV (RFC 4180-ish: quotes, doubled quotes, commas/semicolons/tabs).
+fn parse_csv(text: &str) -> Vec<Vec<String>> {
+    let sep = csv_separator(text);
+    let mut rows = Vec::new();
+    let mut row = Vec::new();
+    let mut cell = String::new();
+    let mut q = false;
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if q {
+            if c == '"' {
+                if chars.peek() == Some(&'"') {
+                    cell.push('"');
+                    chars.next();
+                } else {
+                    q = false;
+                }
+            } else {
+                cell.push(c);
+            }
+        } else if c == '"' {
+            q = true;
+        } else if c == sep {
+            row.push(std::mem::take(&mut cell));
+        } else if c == '\n' || c == '\r' {
+            if c == '\r' && chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            row.push(std::mem::take(&mut cell));
+            push_csv_row(&mut rows, &mut row);
+        } else {
+            cell.push(c);
+        }
+        if rows.len() > 100_000 {
+            break;
+        }
+    }
+    row.push(cell);
+    push_csv_row(&mut rows, &mut row);
+    rows
+}
+
 /// The rows of an `insert.spreadsheet` call: `values` (a rectangular array of cells) or `csv`.
 pub(super) fn spreadsheet_rows(v: &Value) -> Result<Vec<Vec<String>>, CmdError> {
     // The CSV fallback is for an absent `values`; an explicit null is a malformed argument.
     let Some(values) = v.get("values") else {
-        return Ok(crate::cmd::mailings::parse_csv(p::str(v, "csv").unwrap_or("A,B,C\n1,2,3\n4,5,6")));
+        return Ok(parse_csv(p::str(v, "csv").unwrap_or("A,B,C\n1,2,3\n4,5,6")));
     };
     let list = values.as_array().ok_or_else(|| CmdError::Params("`values` must be an array of rows".into()))?;
     if list.is_empty() || list.len() > 1000 {

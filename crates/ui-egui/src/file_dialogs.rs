@@ -24,13 +24,12 @@ const DOCUMENTS: &[&str] =
     &["docx", "docm", "dotx", "dotm", "doc", "dot", "odt", "ott", "fodt", "rtf", "txt", "md", "html", "htm", "mht", "mhtml", "tex", "json", "xml"];
 
 /// The file types Open offers, as (label, extensions; `*` is any file): pictures for Insert/Change
-/// Picture, recipient lists for Select Recipients › Use an Existing List…, documents otherwise.
+/// Picture, documents otherwise.
 pub fn open_filters(purpose: &str) -> &'static [(&'static str, &'static [&'static str])] {
     match purpose {
         "picture" => &[("Pictures", PICTURES)],
         "font" => &[("Fonts", paper_fonts::FONT_FILE_EXTS)],
         "sources" => &[("Word sources", &["xml"]), ("All files", &["*"])],
-        "recipients" => &[("Recipient lists", paper_engine::cmd::mailings::RECIPIENT_EXTENSIONS), ("All files", &["*"])],
         _ => &[("Documents", DOCUMENTS), ("Word document", &["docx"]), ("All files", &["*"])],
     }
 }
@@ -64,8 +63,6 @@ pub(crate) enum AfterPick {
     SaveAs { after: AfterSave, document: u64 },
     /// Save a copy there in this format (`pdf`, `docx`, `png`…).
     Export { ext: String },
-    /// Load the picked CSV/TSV/text file or spreadsheet as the mail-merge recipients.
-    Recipients,
     /// Add every picked font file.
     Font,
     /// Import the picked Word bibliography file (`b:Sources`: Word's `Sources.xml`) into the
@@ -132,9 +129,6 @@ impl WordApp {
         let id = self.file_dialog.as_ref()?.id;
         let picked = self.host.files().take_answer(id)?;
         let d = self.file_dialog.take()?;
-        if matches!(d.after, AfterPick::Recipients) {
-            self.recipient_list_pending = false;
-        }
         match picked {
             Picked::Cancelled => Some(self.finish_pick(d.after, None)),
             Picked::Unavailable(cause) => {
@@ -207,7 +201,6 @@ impl WordApp {
                         r
                     }
                     AfterPick::Picture => self.insert_or_change_picture(json!({"data": data})),
-                    AfterPick::Recipients => self.load_recipients(json!({"path": name, "data": data})),
                     _ => Err("this kind of pick answers with a path".into()),
                 }
             }
@@ -288,10 +281,6 @@ impl WordApp {
                     self.status(msg);
                 }
                 r
-            }
-            AfterPick::Recipients => {
-                let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
-                self.load_recipients(json!({"path": path}))
             }
             AfterPick::Export { ext } => {
                 let Some(mut path) = picked else {

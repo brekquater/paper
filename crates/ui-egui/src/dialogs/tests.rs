@@ -540,34 +540,6 @@ fn paragraph_dialog_leaves_what_the_selected_paragraphs_differ_in() {
     assert_eq!((0..3).map(|i| para_props(h.state(), i)).collect::<Vec<_>>(), was, "undo takes all of it back");
 }
 
-/// The records dialog refuses a range with no records itself; a good range merges into
-/// a new document beside the unsaved one, asking nothing.
-#[test]
-fn merge_records_dialog_checks_the_range_before_merging() {
-    let mut app = app_with("Dear ");
-    let _ = app.run("mailings.recipients", json!({"csv": "Name\nAda\nAlan\nGrace"}));
-    let _ = app.run("text.insert", json!({"text": "unsaved"}));
-    assert!(app.session.dirty);
-    let source = app.session.document_id();
-    let mut h = app_harness(app);
-    h.run_steps(3);
-    let id = open_named(&mut h, "mergeRecords", json!({}));
-    set_field(&mut h, "mergeRecords", "choice", json!(2));
-    // The range fields are number fields: they hold numbers, not text.
-    set_field(&mut h, "mergeRecords", "from", json!(3));
-    set_field(&mut h, "mergeRecords", "to", json!(2));
-    press(&mut h, "OK");
-    assert!(is_open(h.state(), "mergeRecords"), "the dialog stays open");
-    let held = h.state().dialog_host.held_state(id);
-    assert!(matches!(held, Some(HeldOk::Refused(_))), "the range with no records is refused");
-    set_field(&mut h, "mergeRecords", "to", json!(3));
-    press(&mut h, "OK");
-    assert!(!is_open(h.state(), "mergeRecords"), "nothing to ask about: the merge opens beside");
-    assert_ne!(h.state().session.document_id(), source, "the merge is a new document");
-    h.state_mut().run("view.switchWindows", json!({"id": source})).unwrap();
-    assert!(body_of(h.state()).contains("unsaved"), "the unsaved document is still open");
-}
-
 #[test]
 fn paragraph_dialog_sets_only_the_options_that_changed() {
     // Mirror indents, suppress line numbers, don't hyphenate.
@@ -1500,7 +1472,7 @@ fn modal_dialogs_block_the_window_behind_them() {
 /// Which dialogs leave the window working (Word for Mac 16.114.1): `shows_modal` and
 /// `modal_open` agree with it for each.
 #[test]
-fn find_symbol_mark_entry_cross_reference_and_merge_fields_are_modeless() {
+fn find_symbol_mark_entry_and_cross_reference_are_modeless() {
     let mut h = app_harness(app_with("Text"));
     h.run_steps(3);
     assert!(!h.state().dialog_host.shows_modal(), "nothing open");
@@ -1512,7 +1484,6 @@ fn find_symbol_mark_entry_cross_reference_and_merge_fields_are_modeless() {
         ("symbol", false),
         ("crossReference", false),
         ("markEntry", false),
-        ("insertMergeField", false),
         ("font", true),
         ("paragraph", true),
         ("pageSetup", true),
@@ -1544,7 +1515,6 @@ fn every_dialog_name_opens_its_dialog_or_none() {
         "icons",
         "goto",
         "newLabel",
-        "mergeRecords",
         "pageSetup",
         "font",
         "paragraph",
@@ -1553,11 +1523,8 @@ fn every_dialog_name_opens_its_dialog_or_none() {
         "symbol",
         "crossReference",
         "markEntry",
-        "insertMergeField",
         "defineBullet",
         "customProperties",
-        "recipientList",
-        "newRecipientList",
         "columns",
         "enclose",
         "phonetic",
@@ -1585,7 +1552,6 @@ fn every_dialog_name_opens_its_dialog_or_none() {
         let mut a = app_with("Some text\nMore text");
         // The hosted parameter dialogs open nothing before the window's context is known.
         a.ctx = Some(egui::Context::default());
-        a.run("mailings.recipients", json!({"csv": "Name\nAda\nAlan"})).unwrap();
         let _ = a.run("select.all", json!({}));
         // The in-place title-bar search takes `commands` unless the screen hides it.
         a.session.view.focus_mode = name == "commands";
@@ -1597,8 +1563,6 @@ fn every_dialog_name_opens_its_dialog_or_none() {
             // Paper's About dialog keys itself `help.about`, as the framework's did.
             "about" | "languageData" => "help.about",
             "pageBorders" | "shading" => "borders",
-            // Type a New List is the Recipient List dialog started on an empty list.
-            "newRecipientList" => "recipientList",
             _ => name,
         };
         assert!(keys.iter().any(|k| k == expect), "{name}: open keys are {keys:?}");

@@ -396,9 +396,6 @@ pub struct WordApp {
     pub previews: previews::Previews,
     /// Media key of the picture a pending Change Picture replaces.
     pub change_picture_target: Option<String>,
-    /// Web: a recipient list was asked for (Select Recipients › Use an Existing List…), so the
-    /// next text file from the picker loads as recipients instead of opening.
-    pub recipient_list_pending: bool,
     /// The font database's [`generation`](paper_fonts::FontDb::generation) last seen: when
     /// fonts are added or removed (by any route) the font lists and the layout are refreshed.
     font_generation: u64,

@@ -501,16 +501,6 @@ fn each_purpose_asks_with_its_filters_and_name() {
         Row { what: "open", ask: |a| a.open_dialog(), kind: PickKind::Open, purpose: "document", ext: None, directory: false },
         Row { what: "picture", ask: |a| a.pick_picture(), kind: PickKind::Open, purpose: "picture", ext: None, directory: false },
         Row { what: "font", ask: |a| a.pick_font(), kind: PickKind::OpenMany, purpose: "font", ext: None, directory: false },
-        Row {
-            what: "recipients",
-            ask: |a| {
-                let _ = a.run("ui.openRecipientList", json!({}));
-            },
-            kind: PickKind::Open,
-            purpose: "recipients",
-            ext: None,
-            directory: false,
-        },
         Row { what: "save as", ask: |a| a.save_as_dialog(), kind: PickKind::Save, purpose: "document", ext: Some("docx"), directory: false },
         Row { what: "export", ask: |a| a.export_dialog("pdf"), kind: PickKind::Save, purpose: "export", ext: Some("pdf"), directory: false },
         Row {
@@ -693,31 +683,6 @@ fn save_changes_waits_for_the_save_as_answer() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Desktop: Use an Existing List… asks the file service for a recipient list and,
-/// once the answer arrives, loads it as the mail-merge recipients, not as a document.
-#[test]
-fn a_recipient_list_picked_later_loads_recipients() {
-    let dir = scratch("recipients");
-    let csv = dir.join("people.csv");
-    std::fs::write(&csv, "First Name,City\nAda,London\nAlan,Wilmslow\n").unwrap();
-    let (mut a, files) = async_app();
-    typed(&mut a);
-    a.run("ui.openRecipientList", json!({})).unwrap();
-    assert_eq!(request(&files, 0).purpose, "recipients");
-    assert!(a.file_dialog_open());
-    answer(&files, Some(&csv.to_string_lossy()));
-    a.poll_file_dialog().unwrap().unwrap();
-    assert_eq!(a.session.merge.headers, vec!["First Name", "City"]);
-    assert_eq!(a.session.merge.rows.len(), 2);
-    assert!(body_text(&a).contains(UNSAVED), "the document stays open");
-    // Cancelling loads nothing.
-    a.run("ui.openRecipientList", json!({})).unwrap();
-    answer(&files, None);
-    assert_eq!(a.poll_file_dialog().unwrap().unwrap(), json!({"cancelled": true}));
-    assert_eq!(a.session.merge.rows.len(), 2);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 /// Desktop: Manage Sources › Import… hands the picked Word bibliography file
 /// (`Sources.xml`, `b:Sources`) to `references.sources`, and the status says how many
 /// sources joined the document. Cancelling imports nothing, and importing the same file
@@ -742,45 +707,6 @@ fn an_imported_sources_file_adds_its_sources() {
     a.finish_pick(AfterPick::Sources, Some(xml.to_string_lossy().to_string())).unwrap();
     assert_eq!(a.session.doc.sources.len(), 1, "the tag is already here");
     assert_eq!(status_text(&a), "No new sources in that file");
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// A workbook with several sheets shows Select Table; its answer loads that sheet.
-#[test]
-fn a_workbook_with_several_sheets_asks_which_one() {
-    let dir = scratch("workbook");
-    let book = dir.join("people.ods");
-    let table = |name: &str, cells: &[&str]| {
-        let cells: String = cells
-            .iter()
-            .map(|c| {
-                format!(r#"<table:table-row><table:table-cell office:value-type="string"><text:p>{c}</text:p></table:table-cell></table:table-row>"#)
-            })
-            .collect();
-        format!(r#"<table:table table:name="{name}">{cells}</table:table>"#)
-    };
-    let content = format!(
-        r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:spreadsheet>{}{}</office:spreadsheet></office:body></office:document-content>"#,
-        table("Notes", &["n"]),
-        table("Guests", &["Name", "Ada", "Alan"])
-    );
-    let mut z = craft_zip::Writer::new();
-    z.add("mimetype", b"application/vnd.oasis.opendocument.spreadsheet", craft_zip::Compression::Stored).unwrap();
-    z.add("content.xml", content.as_bytes(), craft_zip::Compression::Deflated).unwrap();
-    std::fs::write(&book, z.finish().unwrap()).unwrap();
-    let (mut a, files) = async_app();
-    a.run("ui.openRecipientList", json!({})).unwrap();
-    answer(&files, Some(&book.to_string_lossy()));
-    a.poll_file_dialog().unwrap().unwrap();
-    let open = a.dialog_host.open_dialogs();
-    let select = open.iter().find(|d| d.key.as_deref() == Some("selectTable")).expect("Select Table expected");
-    let fields = select.fields.as_ref().expect("Select Table lists its values");
-    assert_eq!(fields["sheets"], json!(["Notes", "Guests"]));
-    assert_eq!(fields["headers"], json!(true));
-    assert!(a.session.merge.headers.is_empty(), "nothing loads before a sheet is chosen");
-    a.load_recipients(json!({"path": book.to_string_lossy(), "headers": true, "sheet": 2})).unwrap();
-    assert_eq!(a.session.merge.headers, vec!["Name"]);
-    assert_eq!(a.session.merge.rows.len(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
