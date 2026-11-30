@@ -118,7 +118,19 @@ pub fn is_command(id: &str) -> bool {
 /// The `basic` toolbar: one tab of everyday commands, every built-in tab hidden.
 pub const BASIC_GROUPS: &[(&str, &[&str])] = &[
     ("Clipboard", &["edit.paste", "edit.cut", "edit.copy"]),
-    ("Font", &["format.bold", "format.italic", "format.underline", "format.growFont", "format.shrinkFont", "format.color", "format.highlight", "format.clear"]),
+    (
+        "Font",
+        &[
+            "format.bold",
+            "format.italic",
+            "format.underline",
+            "format.growFont",
+            "format.shrinkFont",
+            "format.color",
+            "format.highlight",
+            "format.clear",
+        ],
+    ),
     ("Paragraph", &["para.bullets", "para.numbering", "para.alignLeft", "para.alignCenter", "para.alignRight", "para.justify"]),
     ("Insert", &["insert.picture", "insert.table", "insert.link", "review.newComment"]),
 ];
@@ -147,7 +159,8 @@ pub fn toolbar(preset: &str, layout: Option<&str>) -> Result<(serde_json::Value,
             if text.len() > 1 << 20 {
                 return Err(ApiError::new(Code::InvalidArgument, "the toolbar layout is over 1 MiB"));
             }
-            let v: serde_json::Value = serde_json::from_str(text).map_err(|e| ApiError::new(Code::InvalidArgument, format!("toolbar layout: {e}")))?;
+            let v: serde_json::Value =
+                serde_json::from_str(text).map_err(|e| ApiError::new(Code::InvalidArgument, format!("toolbar layout: {e}")))?;
             if !v.is_object() {
                 return Err(ApiError::new(Code::InvalidArgument, "the toolbar layout is an object: {tabs, qat}"));
             }
