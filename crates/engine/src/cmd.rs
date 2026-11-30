@@ -23,7 +23,6 @@ pub mod ink_shape;
 pub mod insert;
 pub mod inspector;
 pub mod lists;
-pub mod mailings;
 pub mod md_source;
 pub mod moves;
 pub mod objects;
@@ -90,7 +89,6 @@ pub fn registry() -> Registry {
     v.extend(design::specs());
     v.extend(references::specs());
     v.extend(fields::specs());
-    v.extend(mailings::specs());
     v.extend(citations::specs());
     v.extend(index::specs());
     v.extend(objects::specs());

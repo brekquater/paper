@@ -122,7 +122,7 @@ When another window shows the same document, `file.close` closes only the window
 the document and its unsaved work stay open, so nothing is lost and the command is **not**
 refused (#3274).
 
-`file.new`, `file.open` and the mailings merges open their
+`file.new` and `file.open` open their
 result as **another document beside** the open ones and leave the unsaved one alone, so they
 lose nothing and are never refused.
 

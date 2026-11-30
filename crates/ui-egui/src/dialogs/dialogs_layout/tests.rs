@@ -4,7 +4,6 @@ use paper_engine::Session;
 use serde_json::json;
 
 use paper_doc::section::LineNumberRestart;
-use paper_engine::cmd::mailings::{ENVELOPE_SIZES, LABEL_PRODUCTS};
 
 use super::*;
 use crate::dialogs::host::{Filed, FormHost, WordForm, open_form};
@@ -411,29 +410,6 @@ fn language_dialog_whole_document_retoggled_no_proof_is_sent() {
     assert_eq!(run_proofing(&mut a, "code"), (Some("de-DE".into()), Some(true)));
 }
 
-/// Envelopes starts from the selected address; Add to Document puts an envelope
-/// section before the letter without asking to save (nothing is replaced).
-#[test]
-fn envelope_dialog_adds_an_envelope_section() {
-    let mut a = app();
-    a.run("select.paragraph", json!({})).unwrap();
-    a.session.dirty = true;
-    assert_eq!(a.run("mailings.envelopes", json!({})).unwrap(), json!({"pending": "envelopes"}));
-    let mut f: EnvelopeForm = form(&mut a);
-    assert_eq!(f.delivery, "Dear Jo,");
-    f.delivery = "Jo Doe\n1 Main St".into();
-    f.ret = "Me".into();
-    f.size = ENVELOPE_SIZES.iter().position(|s| s.0 == "Envelope DL").unwrap();
-    let document = a.session.document_id();
-    a.run("mailings.envelopes", f.params(true)).unwrap();
-    assert_eq!(a.session.document_id(), document, "no save prompt: nothing is replaced");
-    assert!(a.dialog_host.open_dialogs().iter().all(|d| d.key.as_deref() != Some("saveChanges")), "no save prompt is open");
-    let secs = a.session.doc.sections();
-    assert_eq!(secs.len(), 2);
-    assert!((secs[0].1.page_w - 623.6).abs() < 0.1);
-    assert!(a.session.doc.plain_text(paper_doc::StoryRef::Body).contains("Thanks."));
-}
-
 /// A table `cols` wide, typed cell by cell (empty cells are skipped over); the caret ends in
 /// the last cell.
 fn table_app(cols: usize, cells: &[&str]) -> WordApp {
@@ -536,40 +512,6 @@ fn split_cells_defaults_follow_the_selection() {
     let f: SplitCellsForm = form(&mut a);
     assert_eq!((f.columns, f.rows, f.several, f.merge_first), (2, 1, true, true), "a wide cell");
     assert_eq!(f.check(), None);
-}
-
-/// The envelope sizes go through the interface language's catalog and use the region's
-/// decimal separator (the untranslated-text audit found `#10   4.13 × 9.5 in` drawn in
-/// English).
-#[test]
-fn envelope_sizes_follow_the_interface_language_and_region() {
-    let size = |name: &str, region: &_| ENVELOPE_SIZES.iter().find(|s| s.0 == name).map(|(n, w, h)| envelope_label(n, *w, *h, region)).unwrap();
-    let mut a = app();
-    assert_eq!(size("Envelope #10", &a.session.region()), "#10   4.13 × 9.5 in");
-    assert_eq!(size("Envelope DL", &a.session.region()), "DL   110 × 220 mm");
-    a.run("file.options", json!({"region": "it-IT"})).unwrap();
-    assert_eq!(size("Envelope #10", &a.session.region()), "#10   4,13 × 9,5 in");
-    crate::i18n::apply_language(crate::i18n::Lang::PSEUDO);
-    assert_eq!(size("Envelope #10", &a.session.region()), "⟦#10   4,13 × 9,5 in⟧");
-    assert_eq!(size("Envelope DL", &a.session.region()), "⟦DL   110 × 220 mm⟧");
-    crate::i18n::apply_language(crate::i18n::Lang::EN);
-}
-
-/// Labels builds a new document of the chosen sheet, or a single label.
-#[test]
-fn labels_dialog_builds_a_sheet() {
-    let mut a = app();
-    assert_eq!(a.run("mailings.labels", json!({})).unwrap(), json!({"pending": "labels"}));
-    let mut f: LabelsForm = form(&mut a);
-    f.text = "Ada Lovelace\nLondon".into();
-    f.product = LABEL_PRODUCTS.iter().position(|p| p.id == "a4-3x8").unwrap();
-    let r = a.session.run("mailings.labels", &f.params()).unwrap();
-    assert_eq!(r["labels"], 24);
-    assert_eq!(a.session.doc.plain_text(paper_doc::StoryRef::Body).matches("Ada Lovelace").count(), 24);
-    f.single = true;
-    (f.row, f.col) = (3, 2);
-    assert_eq!(a.session.run("mailings.labels", &f.params()).unwrap()["filled"], 1);
-    assert!(product_label(f.product, &a.session.region()).contains("63.5 × 33.9 mm (A4)"));
 }
 
 /// A `w`×`h` pixel PNG, base64 for `insert.picture`.

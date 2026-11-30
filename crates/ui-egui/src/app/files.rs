@@ -236,7 +236,7 @@ impl WordApp {
         }
     }
 
-    /// Save before New/Open/Close (and the mailings that replace the document): true once the
+    /// Save before New/Open/Close : true once the
     /// document is safely written. A save in a format that doesn't keep everything (a page
     /// image, plain text) writes a copy and leaves the document unsaved, so it doesn't count:
     /// the command is cancelled and the document stays. A save over the document's own file
@@ -512,7 +512,6 @@ impl WordApp {
     }
 
     /// What arrived through the platform's file intake: documents open, pictures insert,
-    /// recipient lists (CSV/TSV, spreadsheets, or a text file asked for as one) load as recipients,
     /// and a quit request goes through the close guard.
     pub(crate) fn drain_inbox(&mut self) {
         let Some(intake) = self.services.intake.as_ref() else { return };
@@ -554,35 +553,23 @@ impl WordApp {
         }
     }
 
-    /// Route one dropped file by its kind: picture, recipient list, spreadsheet, font, else a
+    /// Route one dropped file by its kind: picture, font, else a
     /// document. A file with bytes (the web) is passed as data; one with a path is read from it.
     fn open_dropped_file(&mut self, file: &DroppedFile, placed_picture: &mut bool) -> Result<Value, String> {
         let name = file.path.as_ref().map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|| file.name.clone());
         let lower = name.to_ascii_lowercase();
         let data = file.bytes.as_ref().map(|b| paper_engine::cmd::insert::base64_encode(b.as_ref()));
         let img = file_dialogs::is_picture_name(&name);
-        // Any recipient file ends the pending picker request, so a later .txt drop opens normally.
-        let asked = std::mem::take(&mut self.recipient_list_pending);
-        let list = lower.ends_with(".csv") || lower.ends_with(".tsv") || (lower.ends_with(".txt") && asked);
-        let sheet = paper_engine::cmd::mailings::is_spreadsheet_name(&lower);
-        self.recipient_list_pending = asked && !list && !sheet;
         let with_data = |mut p: Value| {
             if let Some(d) = &data {
                 p["data"] = json!(d);
             }
             p
         };
-        let r = if sheet {
-            self.load_recipients(with_data(json!({"path": name})))
-        } else if paper_fonts::is_font_file_name(&lower) {
+        let r = if paper_fonts::is_font_file_name(&lower) {
             match &data {
                 Some(d) => self.run("font.add", json!({"name": name, "data": d})),
                 None => self.run("font.add", json!({"path": name})),
-            }
-        } else if list {
-            match &file.bytes {
-                Some(b) => self.load_recipients(json!({"csv": paper_engine::io::decode_text(b)})),
-                None => self.load_recipients(json!({"path": name})),
             }
         } else if img {
             self.caret_after_placed_picture(*placed_picture);
