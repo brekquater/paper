@@ -184,7 +184,7 @@ generated from the engine source, and CI's `commands_ts_matches_the_registry` ch
 real registry), the wasm build and the Chromium test (`npm run test:browser`). Import warnings are
 not reported by the engine yet (M4); `load` returns an empty list.
 
-## M3: React adapter (in progress, 2026-11-30)
+## M3: React adapter and configuration (implemented 2026-11-30; CI and browser check pending)
 
 `packages/paper-react` (`@brekquater/paper-react`, private, not published): `<PaperEditor>` with
 `ui`, `assets`, `author`, `document` (controlled: a new object opens it), `className`/`style`,
@@ -196,8 +196,10 @@ open, download). Found on the way and fixed in the core: `export` and `save` byt
 Verified locally: strict build, type tests (including the demo) and 6 jsdom tests (mount, ref,
 Strict Mode and three mount/unmount cycles, unmount during start-up, `ui` remount and start-up
 error, controlled document, event props). Not yet run: the demo against the real wasm.
-Still to do in M3: fullscreen and `canExecute`
-(`docs/M3_UI_CONFIG_FINDINGS.md`).
+Also `canExecute(id)` (paper-web, `Session::why_disabled`) and `requestFullscreen()` (SDK, the
+container's Fullscreen API). The demo (`examples/react`) has every setting: mount/unmount, ribbon
+or pages, full or basic toolbar, read-only, a host Bold button greyed by `canExecute`,
+fullscreen, open and download. Investigation: `docs/M3_UI_CONFIG_FINDINGS.md`.
 
 Permissions (2026-11-30): a host policy on the engine session
 (`crates/engine/src/policy.rs`: `readOnly` refuses every command whose spec `mutates`, `deny` takes
@@ -217,8 +219,8 @@ paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs
 
 - [x] M0 — baseline audit (done 2026-11-22)
 - [x] M1 — embeddable component proof of concept (ADR 0003; component API done and checked in the browser 2026-11-23)
-- [ ] M2 — framework-independent TypeScript core
-- [ ] M3 — shared UI and React adapter
+- [ ] M2 — framework-independent TypeScript core (implemented, PR #11; browser test pending)
+- [ ] M3 — shared UI and React adapter (implemented, PR #12; demo against the real wasm pending)
 - [ ] M4 — document workflows and quality
 - [ ] M5 — public alpha
 

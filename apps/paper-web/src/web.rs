@@ -116,6 +116,17 @@ impl PaperEditor {
         self.run(command, params).map(|v| v.to_string())
     }
 
+    /// Whether command `id` can run now, as the ribbon greys its buttons: it exists, the host's
+    /// permissions allow it, and it applies here (Restrict Editing, the selection…). Interface
+    /// commands (`ui.*`) answer true. For a host's own toolbar, checked on `selectionchange`.
+    #[wasm_bindgen(js_name = canExecute)]
+    pub fn can_execute(&self, id: &str) -> Result<bool, JsValue> {
+        if !api::is_command(id) {
+            return Ok(false);
+        }
+        self.with_app(|app| id.starts_with("ui.") || app.session.why_disabled(id).is_none())
+    }
+
     /// The ribbon: `preset` is `full` (the whole ribbon), `basic` (one tab of everyday commands) or
     /// `custom` (`layout`: a Customize Ribbon layout as JSON, `{tabs, qat}`). `file_tab` shows or
     /// hides the File tab (Backstage); by default `full` and `custom` show it and `basic` doesn't.

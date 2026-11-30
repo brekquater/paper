@@ -216,6 +216,29 @@ export class PaperEditor {
     }
   }
 
+  /**
+   * Whether `command` can run now, the way the ribbon greys its buttons: it exists, `permissions`
+   * allow it and it applies to the selection. For a host toolbar, check it on `selectionchange`.
+   */
+  canExecute(command: CommandId): boolean {
+    return this.#live().canExecute(command);
+  }
+
+  /**
+   * Show the editor fullscreen (the browser's Fullscreen API on its container); Esc or
+   * `document.exitFullscreen()` ends it. The editor resizes with it. Call it from a user gesture.
+   */
+  async requestFullscreen(): Promise<void> {
+    this.#live();
+    const el = this.#canvas.parentElement;
+    if (!el?.requestFullscreen) throw new PaperError('invalid-argument', 'fullscreen is not available here');
+    try {
+      await el.requestFullscreen();
+    } catch (e) {
+      throw new PaperError('invalid-argument', e instanceof Error ? e.message : String(e), { cause: e });
+    }
+  }
+
   /** Replace the ribbon. The user's permissions don't limit it. */
   setToolbar(toolbar: Toolbar, options: ToolbarOptions = {}): void {
     const inner = this.#live();

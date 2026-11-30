@@ -32,6 +32,10 @@ editor.destroy();
   command in custom groups). `fileTab: false` hides File (Backstage) and the Share button; nothing
   then opens it. Built-in groups can't be trimmed, and contextual tabs (Table Design, Picture
   Format…) still come up with the selection. For no ribbon at all, use `ui: 'pages'`.
+- `editor.canExecute(id)`: whether a command can run now, as the ribbon greys its buttons
+  (permissions, Restrict Editing, the selection). For your own toolbar, check on `selectionchange`.
+- `editor.requestFullscreen()`: the browser's fullscreen for the editor's container (call it from a
+  click); Esc ends it and the editor resizes with it.
 - `permissions: { readOnly?, deny? }` (on `createEditor`, or later with `editor.setPermissions`):
   `readOnly` refuses every command that changes the document; `deny` refuses command ids and
   groups (`review.*`). Refused commands are greyed out in the ribbon and menus, and every path

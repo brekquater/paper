@@ -41,7 +41,7 @@ function Editor() {
 | `onError(error)` | Start-up and `document` failures, as `PaperError` (`error.code`). |
 | `onChange`, `onSelectionChange`, `onDirty`, `onSave` | The editor's events. The latest callback is called; changing it does not resubscribe. |
 
-The `ref` is the `@brekquater/paper` editor (`export`, `execute`, `load`, `on`…) while it runs, and
+The `ref` is the `@brekquater/paper` editor (`export`, `execute`, `load`, `canExecute`, `requestFullscreen`…) while it runs, and
 `null` before and after. Unmounting destroys the editor, also when it happens before start-up
 finishes; Strict Mode's double mount leaves one editor.
 
