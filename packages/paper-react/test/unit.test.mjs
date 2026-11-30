@@ -14,6 +14,7 @@ const { createRoot } = await import('react-dom/client');
 const { act, StrictMode, createElement: h, createRef } = React;
 const { PaperEditor } = await import('../dist/index.js');
 const { setLoader } = await import('../../paper/dist/loader.js');
+const { VERSION } = await import('@brekquater/paper');
 
 const rustError = (code, message) => Object.assign(new Error(message), { code });
 
@@ -60,6 +61,7 @@ beforeEach(() => {
       importFormats: () => [],
       exportFormats: () => [],
       commands: () => [],
+      version: () => VERSION,
     },
   }));
 });

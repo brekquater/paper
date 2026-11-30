@@ -189,6 +189,11 @@ impl PaperEditor {
         .map_err(|e| err(Code::ExportFailed, e))
     }
 
+    /// This build's version (the workspace's). The SDK refuses a build of another version.
+    pub fn version() -> String {
+        env!("CARGO_PKG_VERSION").to_string()
+    }
+
     /// The formats `load` takes by name.
     #[wasm_bindgen(js_name = importFormats)]
     pub fn import_formats() -> Vec<String> {

@@ -100,4 +100,11 @@ Tasks:
 
 ## Current focus
 
-M0 and M1 are done (2026-11-25): the baseline was audited, and the browser component (`apps/paper-web`) mounts, edits, loads, exports, raises events and is destroyed on a host page (ADR 0003). Next is M2: the typed, framework-independent core API. Do not create empty npm packages.
+- M0 and M1 are done (2026-11-25).
+- M2, the TypeScript core (`@brekquater/paper`), is merged (#11).
+- M3, the React adapter with toolbar presets, permissions and fullscreen, is in review (#12).
+- M4 is planned (`docs/M4_PLAN.md`) and parked.
+- M5 has started with the developer guide (`docs/guide/`) and versioning (`docs/VERSIONING.md`: one
+  version for the wasm, the SDK and the React adapter, checked when the editor starts).
+
+Publishing to npm stays an operator decision.

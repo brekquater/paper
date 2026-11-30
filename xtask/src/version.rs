@@ -1,5 +1,9 @@
 //! `cargo xtask version [set X.Y.Z[-pre]]`: the workspace version, the single source of truth.
 //!
+//! `set` also moves the npm packages (`packages/*`: `package.json`, `package-lock.json`, the React
+//! package's peer dependency on the core) and the SDK's `VERSION` with it: the SDK refuses a wasm
+//! build of another version, so they ship as one version (`docs/VERSIONING.md`).
+//!
 //! The version lives in `[workspace.package] version` in the root `Cargo.toml`; every crate
 //! inherits it with `version.workspace = true`, and the packaging scripts read it from here.
 
@@ -57,6 +61,23 @@ pub fn validate(v: &str) -> Result<(), String> {
 }
 
 /// Index and text of the `version` line in `[workspace.package]`.
+/// The npm files that carry the version, relative to the root.
+const JS_FILES: [&str; 5] = [
+    "packages/paper/package.json",
+    "packages/paper/package-lock.json",
+    "packages/paper/src/version.ts",
+    "packages/paper-react/package.json",
+    "packages/paper-react/package-lock.json",
+];
+
+/// `text` with version `old` replaced by `new` where it is Paper's own: `"version": "old"` (only
+/// Paper's packages carry Paper's prerelease number), the core peer dependency and `VERSION`.
+fn replace_js(text: &str, old: &str, new: &str) -> String {
+    text.replace(&format!("\"version\": \"{old}\""), &format!("\"version\": \"{new}\""))
+        .replace(&format!("\"@brekquater/paper\": \"{old}\""), &format!("\"@brekquater/paper\": \"{new}\""))
+        .replace(&format!("VERSION = '{old}'"), &format!("VERSION = '{new}'"))
+}
+
 fn find_line(manifest: &str) -> Result<(usize, &str), String> {
     let mut in_section = false;
     for (i, line) in manifest.lines().enumerate() {
@@ -98,6 +119,11 @@ pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
                 let mut c = crate::cargo();
                 c.args(["update", "--workspace"]);
                 crate::run(c, "cargo update --workspace")?;
+            }
+            for file in JS_FILES {
+                let p = root.join(file);
+                let Ok(text) = std::fs::read_to_string(&p) else { continue };
+                std::fs::write(&p, replace_js(&text, &old, new)).map_err(|e| format!("write {}: {e}", p.display()))?;
             }
             println!("version: {old} -> {new}");
             Ok(())
@@ -142,6 +168,36 @@ mod tests {
             assert!(validate(bad).is_err(), "{bad}");
         }
         assert!(replace(MANIFEST, "nope").is_err());
+    }
+
+    #[test]
+    fn moves_the_npm_versions_and_nothing_else() {
+        let pkg = "{
+  \"version\": \"0.1.0\",
+  \"peerDependencies\": { \"@brekquater/paper\": \"0.1.0\", \"react\": \">=18\" },
+  \"devDependencies\": { \"@brekquater/paper\": \"file:../paper\", \"x\": \"0.1.0\" }
+}";
+        let out = replace_js(pkg, "0.1.0", "0.2.0-alpha.1");
+        assert!(out.contains("\"version\": \"0.2.0-alpha.1\"") && out.contains("\"@brekquater/paper\": \"0.2.0-alpha.1\""));
+        assert!(out.contains("file:../paper") && out.contains("\"x\": \"0.1.0\""));
+        assert_eq!(replace_js("export const VERSION = '0.1.0';", "0.1.0", "0.2.0"), "export const VERSION = '0.2.0';");
+    }
+
+    /// Cargo, the npm packages and the SDK's `VERSION` agree (`cargo xtask version set` moves them).
+    #[test]
+    fn every_version_agrees() {
+        let root = crate::root();
+        let text = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
+        let v = read(&text).unwrap();
+        for file in JS_FILES.iter().filter(|f| !f.ends_with("lock.json")) {
+            let Ok(text) = std::fs::read_to_string(root.join(file)) else { continue };
+            let ours = [format!("\"version\": \"{v}\""), format!("VERSION = '{v}'")];
+            assert!(ours.iter().any(|o| text.contains(o.as_str())), "{file} is not at version {v}: run cargo xtask version set {v}");
+        }
+        let react = std::fs::read_to_string(root.join("packages/paper-react/package.json")).unwrap_or_default();
+        if !react.is_empty() {
+            assert!(react.contains(&format!("\"@brekquater/paper\": \"{v}\"")), "paper-react's peer dependency is not {v}");
+        }
     }
 
     #[test]

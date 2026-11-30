@@ -1,7 +1,9 @@
 import { wasm, type WasmEditor } from './loader.js';
+import { VERSION } from './version.js';
 import type { CommandId } from './commands.js';
 
 export { COMMANDS, type CommandId } from './commands.js';
+export { VERSION } from './version.js';
 
 /** Formats `load` takes by name (the same list as `apps/paper-web/src/api.rs`). */
 export const IMPORT_FORMATS = ['docx', 'doc', 'odt', 'rtf', 'html', 'mht', 'md', 'txt', 'tex', 'xml'] as const;
@@ -12,6 +14,7 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 export type ErrorCode =
   | 'init-failed'
+  | 'version-mismatch'
   | 'invalid-argument'
   | 'unsupported-format'
   | 'malformed-input'
@@ -25,7 +28,7 @@ export type ErrorCode =
   | 'destroyed';
 
 const CODES: readonly string[] = [
-  'init-failed', 'invalid-argument', 'unsupported-format', 'malformed-input', 'password-required',
+  'init-failed', 'version-mismatch', 'invalid-argument', 'unsupported-format', 'malformed-input', 'password-required',
   'wrong-password', 'too-large', 'unknown-command', 'permission-denied', 'command-failed', 'export-failed', 'destroyed',
 ];
 
@@ -293,6 +296,10 @@ export async function createEditor(container: Element, options: CreateOptions = 
     mod = await wasm(assets);
   } catch (e) {
     throw new PaperError('init-failed', `Paper's WebAssembly did not load from ${assets.href}`, { cause: e });
+  }
+  const built = mod.PaperEditor.version?.() ?? 'unknown (older than 0.1.0)';
+  if (built !== VERSION) {
+    throw new PaperError('version-mismatch', `this SDK is ${VERSION} but the wasm at ${assets.href} is ${built}: serve the files from the same release`);
   }
   const canvas = container.ownerDocument.createElement('canvas');
   canvas.style.cssText = 'display:block;width:100%;height:100%;outline:none';

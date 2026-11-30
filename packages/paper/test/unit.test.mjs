@@ -1,7 +1,7 @@
 // Unit tests against a fake wasm module: lifecycle, errors and input conversion.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditor, PaperError, IMPORT_FORMATS, EXPORT_FORMATS } from '../dist/index.js';
+import { createEditor, PaperError, IMPORT_FORMATS, EXPORT_FORMATS, VERSION } from '../dist/index.js';
 import { setLoader } from '../dist/loader.js';
 
 /** A wasm error the way Rust throws it: an Error with a `code`. */
@@ -49,6 +49,7 @@ function fakeModule() {
       importFormats: () => [...IMPORT_FORMATS],
       exportFormats: () => [...EXPORT_FORMATS],
       commands: () => ['edit.undo', 'format.bold'],
+      version: () => VERSION,
     },
   };
 }
@@ -232,4 +233,33 @@ test('canExecute asks the editor; requestFullscreen uses the container', async (
   ed.destroy();
   assert.throws(() => ed.canExecute('format.bold'), (e) => e.code === 'destroyed');
   await assert.rejects(ed.requestFullscreen(), (e) => e.code === 'destroyed');
+});
+
+test('a wasm build of another version is refused before anything mounts', async () => {
+  for (const version of [() => '0.0.1', undefined]) {
+    setLoader(async () => {
+      const m = fakeModule();
+      if (version) m.PaperEditor.version = version;
+      else delete m.PaperEditor.version;
+      return m;
+    });
+    const box = fakeContainer();
+    await assert.rejects(createEditor(box, { assets: 'https://example.test/v/' }), (e) => e instanceof PaperError && e.code === 'version-mismatch' && e.message.includes(VERSION));
+    assert.equal(box.children.length, 0);
+  }
+});
+
+test('VERSION is the package version', async () => {
+  const pkg = JSON.parse(await import('node:fs').then((fs) => fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')));
+  assert.equal(VERSION, pkg.version);
+});
+
+test('the API reference documents every export and editor method', async () => {
+  const fs = await import('node:fs');
+  const doc = fs.readFileSync(new URL('../../../docs/guide/api.md', import.meta.url), 'utf8');
+  const sdk = await import('../dist/index.js');
+  const names = Object.keys(sdk).filter((n) => n !== 'PaperEditor');
+  const methods = Object.getOwnPropertyNames(sdk.PaperEditor.prototype).filter((n) => n !== 'constructor');
+  const missing = [...names, ...methods].filter((n) => !doc.includes(`\`${n}`));
+  assert.deepEqual(missing, [], 'add these to docs/guide/api.md');
 });

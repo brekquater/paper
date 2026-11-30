@@ -5641,7 +5641,7 @@ dependencies = [
 
 [[package]]
 name = "paper-doc"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "base64 0.23.1",
  "craft-codepage",
@@ -5657,7 +5657,7 @@ dependencies = [
 
 [[package]]
 name = "paper-docbin"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "cfb",
  "craft-doc-binary",
@@ -5669,7 +5669,7 @@ dependencies = [
 
 [[package]]
 name = "paper-docx"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "base64 0.23.1",
  "cfb",
@@ -5688,7 +5688,7 @@ dependencies = [
 
 [[package]]
 name = "paper-engine"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "cfb",
  "chrono",
@@ -5725,7 +5725,7 @@ dependencies = [
 
 [[package]]
 name = "paper-fonts"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "brotli-decompressor 6.4.1",
  "harfrust 0.13.3",
@@ -5739,7 +5739,7 @@ dependencies = [
 
 [[package]]
 name = "paper-formats"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "chardetng",
  "chrono",
@@ -5769,7 +5769,7 @@ dependencies = [
 
 [[package]]
 name = "paper-geom"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "craft-image-codecs",
  "craft-tiff",
@@ -5779,7 +5779,7 @@ dependencies = [
 
 [[package]]
 name = "paper-layout"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "craft-metafile",
  "craft-proof",
@@ -5799,7 +5799,7 @@ dependencies = [
 
 [[package]]
 name = "paper-pdf"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "chrono",
  "craft-metafile",
@@ -5820,7 +5820,7 @@ dependencies = [
 
 [[package]]
 name = "paper-render"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "craft-metafile",
  "image",
@@ -5834,7 +5834,7 @@ dependencies = [
 
 [[package]]
 name = "paper-ui-egui"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "cfb",
  "chrono",
@@ -5864,7 +5864,7 @@ dependencies = [
 
 [[package]]
 name = "paper-web"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "base64 0.23.1",
  "craft",
@@ -9470,7 +9470,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.18.1"
+version = "0.1.0-alpha.0"
 dependencies = [
  "serde_json",
 ]
