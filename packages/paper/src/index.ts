@@ -1,0 +1,233 @@
+import { wasm, type WasmEditor } from './loader.js';
+import type { CommandId } from './commands.js';
+
+export { COMMANDS, type CommandId } from './commands.js';
+
+/** Formats `load` takes by name (the same list as `apps/paper-web/src/api.rs`). */
+export const IMPORT_FORMATS = ['docx', 'doc', 'odt', 'rtf', 'html', 'mht', 'md', 'txt', 'tex', 'xml'] as const;
+/** Formats `export` gives. */
+export const EXPORT_FORMATS = ['docx', 'odt', 'rtf', 'html', 'md', 'txt', 'tex', 'pdf'] as const;
+export type ImportFormat = (typeof IMPORT_FORMATS)[number];
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
+export type ErrorCode =
+  | 'init-failed'
+  | 'invalid-argument'
+  | 'unsupported-format'
+  | 'malformed-input'
+  | 'password-required'
+  | 'wrong-password'
+  | 'too-large'
+  | 'unknown-command'
+  | 'command-failed'
+  | 'export-failed'
+  | 'destroyed';
+
+const CODES: readonly string[] = [
+  'init-failed', 'invalid-argument', 'unsupported-format', 'malformed-input', 'password-required',
+  'wrong-password', 'too-large', 'unknown-command', 'command-failed', 'export-failed', 'destroyed',
+];
+
+/** Every failure the SDK reports. Messages name files at most, never document content. */
+export class PaperError extends Error {
+  readonly code: ErrorCode;
+  constructor(code: ErrorCode, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'PaperError';
+    this.code = code;
+  }
+}
+
+/** A wasm error (with the `code` Rust gave it) as a `PaperError`; `fallback` when it has none. */
+function wrap(e: unknown, fallback: ErrorCode): PaperError {
+  if (e instanceof PaperError) return e;
+  const code = (e as { code?: unknown } | null)?.code;
+  const message = e instanceof Error ? e.message : String(e);
+  return new PaperError(typeof code === 'string' && CODES.includes(code) ? (code as ErrorCode) : fallback, message, { cause: e });
+}
+
+export interface EditorEvents {
+  change: { document: number; revision: number };
+  selectionchange: { document: number; anchor: unknown; focus: unknown };
+  dirty: { dirty: boolean };
+  /** File › Save or Save As inside the editor: the host decides where the file goes. */
+  save: { name: string; saveAs: boolean; bytes: Uint8Array };
+}
+
+export interface CreateOptions {
+  /** `ribbon` (default): the full interface. `pages`: the pages alone, for a host with its own toolbar. */
+  ui?: 'ribbon' | 'pages';
+  /** Where `paper_web.js` and `paper_web_bg.wasm` are served; default: the package's `wasm/` folder. */
+  assets?: string | URL;
+  /** The name comments and tracked changes are signed with. Display metadata, not authentication. */
+  author?: string;
+}
+
+export interface LoadOptions {
+  /** The file's format; default: from the name's extension, then from its content. */
+  format?: ImportFormat;
+  /** The name the document gets; default: the `File`'s name, or `document`. */
+  name?: string;
+  /** Opens an encrypted Word or OpenDocument file. */
+  password?: string;
+}
+
+export interface LoadResult {
+  /** Content the import could not keep. Always empty for now: the engine does not report it yet. */
+  warnings: string[];
+}
+
+export type EditorState = 'ready' | 'destroyed';
+
+export type DocumentInput = Blob | ArrayBuffer | Uint8Array;
+
+/** One editor mounted in a host element. Create it with `createEditor`. */
+export class PaperEditor {
+  #inner: WasmEditor | null;
+  #canvas: HTMLCanvasElement;
+  #listeners = new Map<string, Map<(detail: never) => void, (detail: unknown) => void>>();
+
+  /** Formats `load` takes and `export` gives. */
+  readonly formats: { readonly import: readonly ImportFormat[]; readonly export: readonly ExportFormat[] };
+  /** Engine command ids this build runs (experimental until 1.0). */
+  readonly commands: readonly string[];
+
+  /** @internal */
+  constructor(inner: WasmEditor, canvas: HTMLCanvasElement, formats: PaperEditor['formats'], commands: readonly string[]) {
+    this.#inner = inner;
+    this.#canvas = canvas;
+    this.formats = formats;
+    this.commands = commands;
+  }
+
+  get state(): EditorState {
+    return this.#inner ? 'ready' : 'destroyed';
+  }
+
+  #live(): WasmEditor {
+    if (!this.#inner) throw new PaperError('destroyed', 'the editor was destroyed');
+    return this.#inner;
+  }
+
+  /** Run a command by id. Returns its result. Experimental until 1.0: ids may be renamed. */
+  execute(command: CommandId, params?: Record<string, unknown>): unknown {
+    const inner = this.#live();
+    let out: string;
+    try {
+      out = inner.execute(command, params === undefined ? '' : JSON.stringify(params));
+    } catch (e) {
+      throw wrap(e, 'command-failed');
+    }
+    return out === '' ? null : JSON.parse(out);
+  }
+
+  /** Open a document in place of the current one; its unsaved changes are discarded. */
+  async load(input: DocumentInput, options: LoadOptions = {}): Promise<LoadResult> {
+    this.#live();
+    const bytes = await toBytes(input);
+    const name = options.name ?? (input instanceof Blob && 'name' in input ? String(input.name) : 'document');
+    try {
+      this.#live().load(name, bytes, options.format, options.password);
+    } catch (e) {
+      throw wrap(e, 'malformed-input');
+    }
+    return { warnings: [] };
+  }
+
+  /** The document as a file of `format`. A copy, not a save. */
+  async export(format: ExportFormat): Promise<Uint8Array> {
+    const inner = this.#live();
+    try {
+      return inner.export(format);
+    } catch (e) {
+      throw wrap(e, 'export-failed');
+    }
+  }
+
+  /** Listen for `event`. Returns a function that stops listening. */
+  on<E extends keyof EditorEvents>(event: E, listener: (detail: EditorEvents[E]) => void): () => void {
+    const inner = this.#live();
+    let byFn = this.#listeners.get(event);
+    if (!byFn) this.#listeners.set(event, (byFn = new Map()));
+    if (!byFn.has(listener)) {
+      const bound = (detail: unknown) => listener(detail as EditorEvents[E]);
+      try {
+        inner.on(event, bound);
+      } catch (e) {
+        throw wrap(e, 'invalid-argument');
+      }
+      byFn.set(listener, bound);
+    }
+    return () => this.off(event, listener);
+  }
+
+  off<E extends keyof EditorEvents>(event: E, listener: (detail: EditorEvents[E]) => void): void {
+    const bound = this.#listeners.get(event)?.get(listener);
+    if (!bound) return;
+    this.#listeners.get(event)?.delete(listener);
+    this.#inner?.off(event, bound);
+  }
+
+  /** The name new comments and tracked changes are signed with. */
+  setAuthor(name: string): void {
+    try {
+      this.#live().setAuthor(name);
+    } catch (e) {
+      throw wrap(e, 'invalid-argument');
+    }
+  }
+
+  /** Stop the editor and remove its canvas. Calling it again does nothing. */
+  destroy(): void {
+    const inner = this.#inner;
+    if (!inner) return;
+    this.#inner = null;
+    this.#listeners.clear();
+    inner.destroy();
+    inner.free();
+    this.#canvas.remove();
+  }
+}
+
+async function toBytes(input: DocumentInput): Promise<Uint8Array> {
+  if (input instanceof Uint8Array) return input;
+  if (input instanceof ArrayBuffer) return new Uint8Array(input);
+  if (typeof Blob !== 'undefined' && input instanceof Blob) return new Uint8Array(await input.arrayBuffer());
+  throw new PaperError('invalid-argument', 'a document is a Blob, File, ArrayBuffer or Uint8Array');
+}
+
+/**
+ * Mount an editor in `container` (any element; the editor fills it). Downloads and starts the
+ * wasm on first use; later editors on the page share it.
+ */
+export async function createEditor(container: Element, options: CreateOptions = {}): Promise<PaperEditor> {
+  if (!container || typeof (container as Element).appendChild !== 'function') {
+    throw new PaperError('invalid-argument', '`container` is an element');
+  }
+  const assets = new URL(String(options.assets ?? new URL('../wasm/', import.meta.url)), globalThis.location?.href ?? import.meta.url);
+  if (!assets.pathname.endsWith('/')) assets.pathname += '/';
+  let mod;
+  try {
+    mod = await wasm(assets);
+  } catch (e) {
+    throw new PaperError('init-failed', `Paper's WebAssembly did not load from ${assets.href}`, { cause: e });
+  }
+  const canvas = container.ownerDocument.createElement('canvas');
+  canvas.style.cssText = 'display:block;width:100%;height:100%;outline:none';
+  canvas.tabIndex = 0;
+  container.appendChild(canvas);
+  let inner: WasmEditor;
+  try {
+    inner = await mod.PaperEditor.create(canvas, options.ui ?? 'ribbon');
+  } catch (e) {
+    canvas.remove();
+    throw wrap(e, 'init-failed');
+  }
+  const formats = {
+    import: Object.freeze(mod.PaperEditor.importFormats()) as readonly ImportFormat[],
+    export: Object.freeze(mod.PaperEditor.exportFormats()) as readonly ExportFormat[],
+  };
+  const editor = new PaperEditor(inner, canvas, Object.freeze(formats), Object.freeze(mod.PaperEditor.commands()));
+  if (options.author !== undefined) editor.setAuthor(options.author);
+  return editor;
+}

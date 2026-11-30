@@ -170,6 +170,20 @@ Found on the way: `cargo clippy --target wasm32-unknown-unknown` fails in upstre
 `crates/fonts/src/fontdb/user.rs:659` (`drop(file)` on a type without `Drop` on wasm). Upstream
 never runs clippy for wasm.
 
+## M2: TypeScript core (in progress, 2026-11-30)
+
+Design: `docs/M2_SDK_DESIGN.md` (accepted). `packages/paper` (`@brekquater/paper`, private, not
+published): `createEditor(container, {ui, assets, author})`, `load(input, {format, name, password})`,
+`export`, `execute` (engine ids typed from the registry, experimental), `on`/`off`, `destroy`,
+`PaperError` with codes. `apps/paper-web` gained the codes (`src/api.rs`), `load`'s format and
+password, and the format and command lists.
+
+Verified locally: `tsc` strict build, type tests and 10 unit tests (fake wasm module) pass.
+Not yet run: the Rust tests in `apps/paper-web/src/api/tests.rs` (left to CI: `commands.ts` was
+generated from the engine source, and CI's `commands_ts_matches_the_registry` checks it against the
+real registry), the wasm build and the Chromium test (`npm run test:browser`). Import warnings are
+not reported by the engine yet (M4); `load` returns an empty list.
+
 ## Milestones
 
 - [x] M0 — baseline audit (done 2026-11-22)
