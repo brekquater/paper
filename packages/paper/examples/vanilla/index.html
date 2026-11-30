@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper: vanilla example</title>
+  <style>
+    body { margin: 0; font: 14px system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+    header { display: flex; gap: 8px; align-items: center; padding: 8px; border-bottom: 1px solid #ddd; }
+    #editor { flex: 1; min-height: 0; }
+    #status { margin-left: auto; color: #555; }
+  </style>
+</head>
+<body>
+  <header>
+    <input type="file" id="open" accept=".docx,.doc,.odt,.rtf,.html,.md,.txt,.tex">
+    <button id="docx">Download .docx</button>
+    <button id="pdf">Download .pdf</button>
+    <span id="status">Loading…</span>
+  </header>
+  <div id="editor"></div>
+  <script type="module">
+    // Only the public API: createEditor, load, export, on, PaperError.
+    import { createEditor, PaperError } from '../../dist/index.js';
+
+    const status = document.getElementById('status');
+    const editor = await createEditor(document.getElementById('editor'), { author: 'Example user' });
+    window.editor = editor;
+    status.textContent = 'Ready';
+
+    editor.on('dirty', ({ dirty }) => (status.textContent = dirty ? 'Edited' : 'Saved'));
+    editor.on('save', ({ name, bytes }) => download(name, bytes));
+
+    document.getElementById('open').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        await editor.load(file);
+      } catch (err) {
+        if (!(err instanceof PaperError)) throw err;
+        if (err.code !== 'password-required') return (status.textContent = err.message);
+        const password = prompt(`${file.name} is password-protected. Password:`);
+        if (password) await editor.load(file, { password }).catch((e2) => (status.textContent = e2.message));
+      }
+    };
+    document.getElementById('docx').onclick = async () => download('document.docx', await editor.export('docx'));
+    document.getElementById('pdf').onclick = async () => download('document.pdf', await editor.export('pdf'));
+
+    function download(name, bytes) {
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([bytes])), download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+  </script>
+</body>
+</html>

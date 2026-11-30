@@ -5794,6 +5794,7 @@ dependencies = [
  "js-sys",
  "log",
  "paper-engine",
+ "paper-geom",
  "paper-ui-egui",
  "serde_json",
  "wasm-bindgen",

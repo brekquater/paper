@@ -3,19 +3,19 @@
 Paper's editor as an embeddable browser component (ADR 0003): a host page mounts it in a canvas
 it owns, can run several on one page, and destroys each one when done.
 
-Status: **M1 spike.** It proves the mechanism; it is not the public API. The TypeScript SDK
-(`paper-core`) will wrap it.
+The public API is the TypeScript SDK in `packages/paper` (`@brekquater/paper`), which wraps this.
 
 ## API (wasm-bindgen)
 
 | Call | What it does |
 |---|---|
 | `await PaperEditor.create(canvas, ui?)` | Mounts an editor with a blank document in `canvas` and resolves when it runs. `ui` is `"ribbon"` (default: the full interface with ribbon, rulers, panes and status bar) or `"pages"` (the pages alone, for a host with its own toolbar). No start screen. |
-| `editor.execute(command, paramsJson)` | Runs an engine or UI command by id (`format.bold`, `text.insert`…; `""` for no params) and returns its JSON result. Throws an `Error` on failure. |
-| `editor.load(name, bytes)` | Opens a document from a `Uint8Array` **in place of** the current one (its unsaved changes are discarded); `name`'s extension gives the format. Refuses more than 512 MiB. |
+| `editor.execute(command, paramsJson)` | Runs an engine or UI command by id (`format.bold`, `text.insert`…; `""` for no params) and returns its JSON result. |
+| `editor.load(name, bytes, format?, password?)` | Opens a document from a `Uint8Array` **in place of** the current one (its unsaved changes are discarded). `format` names the format, else `name`'s extension, else the content. `password` opens an encrypted Word or OpenDocument file. Refuses more than 512 MiB. |
 | `editor.on(event, fn)` / `editor.off(event, fn)` | Listen for `change` (`{document, revision}`), `selectionchange` (`{document, anchor, focus}`), `dirty` (`{dirty}`) or `save` (`{name, saveAs, bytes}`). Listeners run after the editor's frame, so they may call the editor. |
 | `editor.setAuthor(name)` | The name new comments and tracked changes are signed with (up to 200 characters). Display metadata only, not authentication. |
-| `editor.export(format)` | Returns the document as a `Uint8Array` in `format` (`docx`, `html`, `pdf`, `odt`, `rtf`, `txt`, `md`). An export is a copy, not a save. |
+| `editor.export(format)` | Returns the document as a `Uint8Array` in `format` (`docx`, `odt`, `rtf`, `html`, `md`, `txt`, `tex`, `pdf`). An export is a copy, not a save. |
+| `PaperEditor.importFormats()` / `exportFormats()` / `commands()` | The formats `load` and `export` take, and the engine's command ids. |
 | `editor.destroy()` / `editor.free()` | Stops the editor: removes its listeners, ends its frame loop and drops it. |
 
 **Saves go to the host.** File › Save, Save As, Ctrl+S and the exports inside the editor never
@@ -23,7 +23,10 @@ download: each file arrives as a `save` event, and the host decides where it goe
 whether the file becomes the document's file. Opening files and pictures from inside the editor
 still uses the browser's file picker. Preferences stay in memory.
 
-Not yet: host configuration of the ribbon, permissions, a TypeScript wrapper.
+Failures throw an `Error` with a `code` (`apps/paper-web/src/api.rs`: `unsupported-format`,
+`password-required`, `wrong-password`, `unknown-command`…).
+
+Not yet: host configuration of the ribbon, permissions.
 
 ## Build
 

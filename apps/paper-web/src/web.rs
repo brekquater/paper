@@ -17,6 +17,8 @@ use paper_ui_egui::{Services, WordApp};
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
+use crate::api::{self, ApiError, Code};
+
 mod events;
 mod files;
 
@@ -47,7 +49,7 @@ impl PaperEditor {
         let pages_only = match ui.as_deref().unwrap_or("ribbon") {
             "ribbon" => false,
             "pages" => true,
-            other => return Err(err(format!("`ui` is \"ribbon\" or \"pages\", not {other:?}"))),
+            other => return Err(err(Code::InvalidArgument, format!("`ui` is \"ribbon\" or \"pages\", not {other:?}"))),
         };
         eframe::WebLogger::init(log::LevelFilter::Info).ok();
         let runner = eframe::WebRunner::new();
@@ -67,7 +69,7 @@ impl PaperEditor {
                 }),
             )
             .await?;
-        let ctx = started.borrow_mut().take().ok_or_else(|| err("the editor did not start"))?;
+        let ctx = started.borrow_mut().take().ok_or_else(|| js_error("init-failed", "the editor did not start"))?;
         Ok(PaperEditor { runner, ctx, listeners })
     }
 
@@ -75,7 +77,7 @@ impl PaperEditor {
     /// details each one carries).
     pub fn on(&self, event: &str, listener: js_sys::Function) -> Result<(), JsValue> {
         if !EVENTS.contains(&event) {
-            return Err(err(format!("unknown event {event:?}; one of {}", EVENTS.join(", "))));
+            return Err(err(Code::InvalidArgument, format!("unknown event {event:?}; one of {}", EVENTS.join(", "))));
         }
         self.listeners.add(event, listener);
         Ok(())
@@ -96,40 +98,70 @@ impl PaperEditor {
 
     /// Run an engine or UI command by id with JSON `params` ("" for none); its JSON result.
     pub fn execute(&self, command: &str, params: &str) -> Result<String, JsValue> {
-        let params: Value =
-            if params.trim().is_empty() { json!({}) } else { serde_json::from_str(params).map_err(|e| err(format!("params: {e}")))? };
+        if !api::is_command(command) {
+            return Err(err(Code::UnknownCommand, format!("unknown command {command:?}")));
+        }
+        let params: Value = if params.trim().is_empty() {
+            json!({})
+        } else {
+            serde_json::from_str(params).map_err(|e| err(Code::InvalidArgument, format!("params: {e}")))?
+        };
         self.run(command, params).map(|v| v.to_string())
     }
 
     /// Open a document from its bytes in place of the current one, whose unsaved changes are
-    /// discarded; `name` gives the format by extension (`report.docx`). Its JSON result.
-    pub fn load(&self, name: &str, bytes: &[u8]) -> Result<String, JsValue> {
+    /// discarded. `format` (`docx`, `odt`…) names the format; without it `name`'s extension does,
+    /// or the content. `password` opens an encrypted Word or OpenDocument file. Its JSON result.
+    pub fn load(&self, name: &str, bytes: &[u8], format: Option<String>, password: Option<String>) -> Result<String, JsValue> {
         if bytes.len() > MAX_LOAD_BYTES {
-            return Err(err(format!("the document is {} bytes, over the {} MiB limit", bytes.len(), MAX_LOAD_BYTES >> 20)));
+            let message = format!("the document is {} bytes, over the {} MiB limit", bytes.len(), MAX_LOAD_BYTES >> 20);
+            return Err(err(Code::TooLarge, message));
         }
+        let name = api::load_name(name, format.as_deref()).map_err(api_err)?;
         let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+        let mut params = json!({"path": name, "data": data});
+        if let Some(pw) = password.filter(|p| !p.is_empty()) {
+            params["password"] = json!(pw);
+        }
         self.with_app(|app| {
             let previous = app.session.document_id();
-            let opened = app.execute("file.open", json!({"path": name, "data": data}))?;
+            let opened = app.execute("file.open", params).map_err(api::open_error)?;
             // Opening adds a document unless it replaced an unused blank one: close the old one.
             if app.session.document_id() != previous && app.session.is_open(previous) {
-                app.execute("file.closeDocument", json!({"id": previous, "force": true}))?;
+                app.execute("file.closeDocument", json!({"id": previous, "force": true})).map_err(|e| ApiError::new(Code::CommandFailed, e))?;
             }
-            Ok::<_, String>(opened)
+            Ok::<_, ApiError>(opened)
         })?
         .map(|v| v.to_string())
-        .map_err(err)
+        .map_err(api_err)
     }
 
     /// The document as a file of `format` (`docx`, `html`, `pdf`…). The document stays as it is:
     /// an export is a copy, not a save.
     pub fn export(&self, format: &str) -> Result<Vec<u8>, JsValue> {
-        let name = format!("document.{}", format.trim_start_matches('.'));
+        let name = api::export_name(format).map_err(api_err)?;
         self.with_app(|app| {
             let opts = paper_engine::cmd::file::export_options(&app.session, &json!({}));
             paper_engine::io::save_bytes_with(&name, &app.session.doc, None, &opts)
         })?
-        .map_err(err)
+        .map_err(|e| err(Code::ExportFailed, e))
+    }
+
+    /// The formats `load` takes by name.
+    #[wasm_bindgen(js_name = importFormats)]
+    pub fn import_formats() -> Vec<String> {
+        api::IMPORT_FORMATS.iter().map(|f| f.to_string()).collect()
+    }
+
+    /// The formats `export` gives.
+    #[wasm_bindgen(js_name = exportFormats)]
+    pub fn export_formats() -> Vec<String> {
+        api::EXPORT_FORMATS.iter().map(|f| f.to_string()).collect()
+    }
+
+    /// The engine's command ids, sorted (the interface's `ui.*` commands run too).
+    pub fn commands() -> Vec<String> {
+        api::command_ids().iter().map(|f| f.to_string()).collect()
     }
 
     /// Stop the editor: its listeners go, its frame loop ends and its app is dropped. Calling it
@@ -142,11 +174,11 @@ impl PaperEditor {
 
 impl PaperEditor {
     fn run(&self, command: &str, params: Value) -> Result<Value, JsValue> {
-        self.with_app(|app| app.execute(command, params))?.map_err(err)
+        self.with_app(|app| app.execute(command, params))?.map_err(|e| err(Code::CommandFailed, e))
     }
 
     fn with_app<R>(&self, f: impl FnOnce(&mut WordApp) -> R) -> Result<R, JsValue> {
-        let mut shell = self.runner.app_mut::<Shell>().ok_or_else(|| err("the editor was destroyed, or stopped after an error"))?;
+        let mut shell = self.runner.app_mut::<Shell>().ok_or_else(|| err(Code::Destroyed, "the editor was destroyed, or stopped after an error"))?;
         let r = f(&mut shell.app);
         drop(shell);
         self.ctx.request_repaint();
@@ -161,9 +193,20 @@ impl Drop for PaperEditor {
     }
 }
 
-/// A JavaScript `Error` with `e` as its message.
-fn err(e: impl std::fmt::Display) -> JsValue {
-    js_sys::Error::new(&e.to_string()).into()
+/// A JavaScript `Error` with `message`, and `code` (`api::Code`) as its `code` property.
+fn err(code: Code, message: impl std::fmt::Display) -> JsValue {
+    js_error(code.as_str(), &message.to_string())
+}
+
+fn api_err(e: ApiError) -> JsValue {
+    err(e.code, e.message)
+}
+
+fn js_error(code: &str, message: &str) -> JsValue {
+    let e = js_sys::Error::new(message);
+    // Setting a property on a fresh Error can't fail.
+    let _ = js_sys::Reflect::set(&e, &"code".into(), &code.into());
+    e.into()
 }
 
 /// The editor app, set up as the web app sets it up, minus what a component leaves to its host:
