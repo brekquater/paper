@@ -7,9 +7,10 @@ import {
   type DocumentInput,
   type EditorEvents,
   type LoadOptions,
+  type Permissions,
 } from '@brekquater/paper';
 
-export type { Editor as PaperEditorInstance };
+export type { Editor as PaperEditorInstance, Permissions };
 
 /** A document for the editor to open. A new object opens it again; the same object does nothing. */
 export interface PaperDocument extends LoadOptions {
@@ -23,6 +24,8 @@ export interface PaperEditorProps {
   assets?: string | undefined;
   /** The name comments and tracked changes are signed with. */
   author?: string | undefined;
+  /** What the user may do (`readOnly`, `deny`); changes apply to the running editor. */
+  permissions?: Permissions | undefined;
   /** Opened once the editor is ready, and again whenever a new object is passed. */
   document?: PaperDocument | undefined;
   className?: string | undefined;
@@ -52,7 +55,7 @@ const asPaperError = (e: unknown): PaperError =>
  * editor once it is ready (`null` before and after); use it to `export`, `execute` and `load`.
  */
 export const PaperEditor = forwardRef<Editor | null, PaperEditorProps>(function PaperEditor(props, ref) {
-  const { ui, assets, author, document, className, style } = props;
+  const { ui, assets, author, permissions, document, className, style } = props;
   const box = useRef<HTMLDivElement>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   // The latest callbacks, read when an event fires: changing them never remounts or resubscribes.
@@ -91,6 +94,13 @@ export const PaperEditor = forwardRef<Editor | null, PaperEditorProps>(function 
   useEffect(() => {
     if (editor && author !== undefined) editor.setAuthor(author);
   }, [editor, author]);
+
+  // By value: a new object with the same rules doesn't reapply them.
+  const permissionsKey = permissions === undefined ? undefined : JSON.stringify([permissions.readOnly ?? false, permissions.deny ?? []]);
+  useEffect(() => {
+    if (editor && permissions !== undefined) editor.setPermissions(permissions);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, permissionsKey]);
 
   useEffect(() => {
     if (!editor || !document) return;

@@ -105,6 +105,7 @@ impl Session {
             goal_x,
             page_hint,
             registry,
+            policy: crate::policy::Policy::default(),
             author: "Paper User".into(),
             initials: String::new(),
             painter: None,

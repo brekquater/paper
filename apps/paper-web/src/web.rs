@@ -106,7 +106,23 @@ impl PaperEditor {
         } else {
             serde_json::from_str(params).map_err(|e| err(Code::InvalidArgument, format!("params: {e}")))?
         };
+        let denied = self.with_app(|app| {
+            let session = &app.session;
+            session.registry.get(command).is_some_and(|spec| session.policy.denies(command, spec.mutates))
+        })?;
+        if denied {
+            return Err(err(Code::PermissionDenied, format!("{command}: {}", paper_engine::policy::DENIED)));
+        }
         self.run(command, params).map(|v| v.to_string())
+    }
+
+    /// What the user may do: `read_only` refuses every command that changes the document, `deny`
+    /// refuses command ids and `prefix.*` groups. Refused commands are greyed out in the interface
+    /// and fail with `permission-denied`. Not a security boundary: the host's server still checks.
+    /// `load` and `export` are the host's and are not limited.
+    #[wasm_bindgen(js_name = setPermissions)]
+    pub fn set_permissions(&self, read_only: bool, deny: Vec<String>) -> Result<(), JsValue> {
+        self.with_app(|app| app.session.policy = paper_engine::Policy::new(read_only, deny))
     }
 
     /// Open a document from its bytes in place of the current one, whose unsaved changes are
@@ -124,13 +140,11 @@ impl PaperEditor {
             params["password"] = json!(pw);
         }
         self.with_app(|app| {
-            let previous = app.session.document_id();
-            let opened = app.execute("file.open", params).map_err(api::open_error)?;
-            // Opening adds a document unless it replaced an unused blank one: close the old one.
-            if app.session.document_id() != previous && app.session.is_open(previous) {
-                app.execute("file.closeDocument", json!({"id": previous, "force": true})).map_err(|e| ApiError::new(Code::CommandFailed, e))?;
-            }
-            Ok::<_, ApiError>(opened)
+            // The host's own load: the user's policy doesn't apply to it.
+            let policy = std::mem::take(&mut app.session.policy);
+            let r = open_in_place(app, params);
+            app.session.policy = policy;
+            r
         })?
         .map(|v| v.to_string())
         .map_err(api_err)
@@ -191,6 +205,17 @@ impl Drop for PaperEditor {
     fn drop(&mut self) {
         self.runner.destroy();
     }
+}
+
+/// Open `params` (`file.open`'s) in place of the current document.
+fn open_in_place(app: &mut WordApp, params: Value) -> Result<Value, ApiError> {
+    let previous = app.session.document_id();
+    let opened = app.execute("file.open", params).map_err(api::open_error)?;
+    // Opening adds a document unless it replaced an unused blank one: close the old one.
+    if app.session.document_id() != previous && app.session.is_open(previous) {
+        app.execute("file.closeDocument", json!({"id": previous, "force": true})).map_err(|e| ApiError::new(Code::CommandFailed, e))?;
+    }
+    Ok(opened)
 }
 
 /// A JavaScript `Error` with `message`, and `code` (`api::Code`) as its `code` property.

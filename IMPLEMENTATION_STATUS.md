@@ -196,7 +196,17 @@ open, download). Found on the way and fixed in the core: `export` and `save` byt
 Verified locally: strict build, type tests (including the demo) and 6 jsdom tests (mount, ref,
 Strict Mode and three mount/unmount cycles, unmount during start-up, `ui` remount and start-up
 error, controlled document, event props). Not yet run: the demo against the real wasm.
-Still to do in M3: ribbon presets and toolbar configuration, permissions, fullscreen.
+Still to do in M3: ribbon presets and toolbar configuration, fullscreen
+(`docs/M3_UI_CONFIG_FINDINGS.md`).
+
+Permissions (2026-11-30): a host policy on the engine session
+(`crates/engine/src/policy.rs`: `readOnly` refuses every command whose spec `mutates`, `deny` takes
+ids and `prefix.*`), checked in `Session::run_command` and `Session::why_disabled`, so a refused
+command fails from every path and its buttons grey out. Error `CmdError::Denied`; SDK code
+`permission-denied`; `createEditor({permissions})`, `editor.setPermissions`, React prop
+`permissions`. The host's `load` and `export` are not limited. Not a security boundary.
+Verified locally: SDK 11 unit tests, React 7 tests, type tests. Not run locally: the engine and
+paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs`; CI runs them.
 
 ## Milestones
 

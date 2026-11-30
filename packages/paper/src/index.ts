@@ -19,13 +19,14 @@ export type ErrorCode =
   | 'wrong-password'
   | 'too-large'
   | 'unknown-command'
+  | 'permission-denied'
   | 'command-failed'
   | 'export-failed'
   | 'destroyed';
 
 const CODES: readonly string[] = [
   'init-failed', 'invalid-argument', 'unsupported-format', 'malformed-input', 'password-required',
-  'wrong-password', 'too-large', 'unknown-command', 'command-failed', 'export-failed', 'destroyed',
+  'wrong-password', 'too-large', 'unknown-command', 'permission-denied', 'command-failed', 'export-failed', 'destroyed',
 ];
 
 /** Every failure the SDK reports. Messages name files at most, never document content. */
@@ -61,6 +62,19 @@ export interface CreateOptions {
   assets?: string | URL | undefined;
   /** The name comments and tracked changes are signed with. Display metadata, not authentication. */
   author?: string | undefined;
+  /** What the user may do; change it later with `setPermissions`. */
+  permissions?: Permissions | undefined;
+}
+
+/**
+ * What the user may do. Refused commands are greyed out and fail with `permission-denied`.
+ * It stops the editor doing what the host disallows; it is not a security boundary.
+ */
+export interface Permissions {
+  /** No command that changes the document runs: reading, selecting, copying and exporting still work. */
+  readOnly?: boolean | undefined;
+  /** Command ids (`format.bold`) or groups (`review.*`) the user can't run. */
+  deny?: readonly (CommandId | `${string}.*`)[] | undefined;
 }
 
 export interface LoadOptions {
@@ -177,6 +191,15 @@ export class PaperEditor {
     }
   }
 
+  /** Replace what the user may do. `load` and `export` (the host's) are never limited. */
+  setPermissions(permissions: Permissions): void {
+    try {
+      this.#live().setPermissions(permissions.readOnly ?? false, [...(permissions.deny ?? [])]);
+    } catch (e) {
+      throw wrap(e, 'invalid-argument');
+    }
+  }
+
   /** Stop the editor and remove its canvas. Calling it again does nothing. */
   destroy(): void {
     const inner = this.#inner;
@@ -229,5 +252,6 @@ export async function createEditor(container: Element, options: CreateOptions = 
   };
   const editor = new PaperEditor(inner, canvas, Object.freeze(formats), Object.freeze(mod.PaperEditor.commands()));
   if (options.author !== undefined) editor.setAuthor(options.author);
+  if (options.permissions !== undefined) editor.setPermissions(options.permissions);
   return editor;
 }

@@ -24,8 +24,10 @@ function fakeModule() {
           off: (e, f) => listeners.delete(f),
           emit: (e, d) => [...listeners].filter(([, ev]) => ev === e).forEach(([f]) => f(d)),
           setAuthor: (n) => calls.push(['author', n]),
+          setPermissions: (ro, deny) => calls.push(['permissions', ro, deny]),
           execute(id, params) {
             if (id === 'nope') throw rustError('unknown-command', 'unknown command "nope"');
+            if (id === 'review.newComment') throw rustError('permission-denied', 'review.newComment: not allowed in this editor');
             return JSON.stringify({ id, params });
           },
           load(name, bytes, format, password) {
@@ -170,4 +172,18 @@ test('after destroy every call throws destroyed; destroy twice is fine', async (
 test('importing the package touches no browser globals', async () => {
   const src = await import('node:fs').then((fs) => fs.readFileSync(new URL('../dist/index.js', import.meta.url), 'utf8'));
   assert.ok(!/^\s*(window|document)\./m.test(src));
+});
+
+test('permissions: set at create, replaced later, refusals keep their code', async () => {
+  const ed = await createEditor(fakeContainer(), { assets: 'https://example.test/p/', permissions: { readOnly: true } });
+  ed.setPermissions({ deny: ['review.*', 'format.bold'] });
+  ed.setPermissions({});
+  assert.deepEqual(calls.filter(([c]) => c === 'permissions'), [
+    ['permissions', true, []],
+    ['permissions', false, ['review.*', 'format.bold']],
+    ['permissions', false, []],
+  ]);
+  assert.throws(() => ed.execute('review.newComment'), (e) => e instanceof PaperError && e.code === 'permission-denied');
+  ed.destroy();
+  assert.throws(() => ed.setPermissions({ readOnly: true }), (e) => e.code === 'destroyed');
 });

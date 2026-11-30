@@ -3,6 +3,7 @@ export interface WasmEditor {
   on(event: string, listener: (detail: unknown) => void): void;
   off(event: string, listener: (detail: unknown) => void): void;
   setAuthor(name: string): void;
+  setPermissions(readOnly: boolean, deny: string[]): void;
   execute(command: string, params: string): string;
   load(name: string, bytes: Uint8Array, format?: string, password?: string): string;
   export(format: string): Uint8Array<ArrayBuffer>;

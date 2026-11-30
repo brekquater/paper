@@ -38,6 +38,7 @@ beforeEach(() => {
           off: (e, f) => listeners.delete(f),
           emit: (e, d) => [...listeners].filter(([, ev]) => ev === e).forEach(([f]) => f(d)),
           setAuthor: (n) => log.push(`author:${n}`),
+          setPermissions: (ro, deny) => log.push(`permissions:${ro}:${deny.join(',')}`),
           execute: () => 'null',
           load(name, bytes, format) {
             log.push(`load:${name}:${bytes.length}:${format}`);
@@ -154,5 +155,14 @@ test('event props: the latest callback hears events, without resubscribing', asy
   inner.emit('dirty', { dirty: true });
   assert.equal(inner.listeners.size, subscribed);
   assert.deepEqual(seen, [['second', true]]);
+  await r.unmount();
+});
+
+test('permissions prop: applied when ready, by value, and when it changes', async () => {
+  const r = await render(h(PaperEditor, { assets: '/p/', permissions: { readOnly: true } }));
+  await flush();
+  await r.rerender(h(PaperEditor, { assets: '/p/', permissions: { readOnly: true } }));
+  await r.rerender(h(PaperEditor, { assets: '/p/', permissions: { deny: ['review.*'] } }));
+  assert.deepEqual(log.filter((l) => l.startsWith('permissions')), ['permissions:true:', 'permissions:false:review.*']);
   await r.unmount();
 });

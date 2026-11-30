@@ -2,7 +2,10 @@
 import { createEditor, PaperError, type ErrorCode, type EditorEvents } from '../src/index.js';
 
 export async function uses(el: HTMLElement): Promise<void> {
-  const ed = await createEditor(el, { ui: 'pages', assets: '/paper/', author: 'Ann' });
+  const ed = await createEditor(el, { ui: 'pages', assets: '/paper/', author: 'Ann', permissions: { readOnly: true } });
+  ed.setPermissions({ deny: ['review.*', 'format.bold'] });
+  // @ts-expect-error: not a command or a group
+  ed.setPermissions({ deny: ['format.nope'] });
   await ed.load(new Blob([]), { format: 'docx', password: 'pw' });
   const pdf: Uint8Array = await ed.export('pdf');
   ed.execute('format.bold');

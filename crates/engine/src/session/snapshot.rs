@@ -252,10 +252,13 @@ impl Session {
         }
     }
 
-    /// Why command `id` can't run now, for greying it out: its own `enabled` check, then what
-    /// Restrict Editing refuses outright. `None` when it can run (or doesn't exist).
+    /// Why command `id` can't run now, for greying it out: the host's policy, its own `enabled`
+    /// check, then what Restrict Editing refuses outright. `None` when it can run (or doesn't exist).
     pub fn why_disabled(&self, id: &str) -> Option<&'static str> {
         let spec = self.registry.get(id)?;
+        if self.policy.denies(id, spec.mutates) {
+            return Some(crate::policy::DENIED);
+        }
         (spec.enabled)(self).or_else(|| if spec.mutates { crate::cmd::protect::greyed_out(self, id, || self.protect_facts()) } else { None })
     }
 

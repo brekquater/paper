@@ -25,7 +25,13 @@ editor.destroy();
   `wasm/`). Serve the `.wasm` Brotli-compressed: 70 MB raw, about 15 MB compressed.
 - Errors are `PaperError`s with a `code`: `init-failed`, `invalid-argument`, `unsupported-format`,
   `malformed-input`, `password-required`, `wrong-password`, `too-large`, `unknown-command`,
-  `command-failed`, `export-failed`, `destroyed`.
+  `permission-denied`, `command-failed`, `export-failed`, `destroyed`.
+- `permissions: { readOnly?, deny? }` (on `createEditor`, or later with `editor.setPermissions`):
+  `readOnly` refuses every command that changes the document; `deny` refuses command ids and
+  groups (`review.*`). Refused commands are greyed out in the ribbon and menus, and every path
+  (shortcuts, paste, drag and drop, `execute`) is refused with `permission-denied`. `load` and
+  `export` are the host's and are never limited. This keeps the editor from doing what the host
+  disallows; it is **not a security boundary**: check what your server accepts.
 - `load` returns `{ warnings }`, empty until the engine reports content it could not import.
 
 ## Build and test
