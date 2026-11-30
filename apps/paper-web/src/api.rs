@@ -115,5 +115,47 @@ pub fn is_command(id: &str) -> bool {
     id.starts_with("ui.") || command_ids().binary_search(&id).is_ok()
 }
 
+/// The `basic` toolbar: one tab of everyday commands, every built-in tab hidden.
+pub const BASIC_GROUPS: &[(&str, &[&str])] = &[
+    ("Clipboard", &["edit.paste", "edit.cut", "edit.copy"]),
+    ("Font", &["format.bold", "format.italic", "format.underline", "format.growFont", "format.shrinkFont", "format.color", "format.highlight", "format.clear"]),
+    ("Paragraph", &["para.bullets", "para.numbering", "para.alignLeft", "para.alignCenter", "para.alignRight", "para.justify"]),
+    ("Insert", &["insert.picture", "insert.table", "insert.link", "review.newComment"]),
+];
+
+/// The basic toolbar's Quick Access Toolbar.
+pub const BASIC_QAT: &[&str] = &["edit.undo", "edit.redo"];
+
+/// The ribbon layout (`tools.customizeRibbon`'s `layout`) for toolbar `preset`, and whether the
+/// File tab shows by default: `full` is the default ribbon with File; `basic` is [`BASIC_GROUPS`]
+/// without File; `custom` is the host's `layout` (JSON), with File.
+pub fn toolbar(preset: &str, layout: Option<&str>) -> Result<(serde_json::Value, bool), ApiError> {
+    use serde_json::json;
+    match preset {
+        "full" => Ok((json!({}), true)),
+        "basic" => {
+            let mut tabs: Vec<serde_json::Value> = vec![json!({
+                "name": "Basic",
+                "custom": true,
+                "groups": BASIC_GROUPS.iter().map(|(name, ids)| json!({"name": name, "commands": ids})).collect::<Vec<_>>(),
+            })];
+            tabs.extend(paper_engine::ribbon::TABS.iter().filter(|t| **t != "File").map(|t| json!({"name": t, "hidden": true})));
+            Ok((json!({"tabs": tabs, "qat": BASIC_QAT}), false))
+        }
+        "custom" => {
+            let text = layout.unwrap_or_default();
+            if text.len() > 1 << 20 {
+                return Err(ApiError::new(Code::InvalidArgument, "the toolbar layout is over 1 MiB"));
+            }
+            let v: serde_json::Value = serde_json::from_str(text).map_err(|e| ApiError::new(Code::InvalidArgument, format!("toolbar layout: {e}")))?;
+            if !v.is_object() {
+                return Err(ApiError::new(Code::InvalidArgument, "the toolbar layout is an object: {tabs, qat}"));
+            }
+            Ok((v, true))
+        }
+        other => Err(ApiError::new(Code::InvalidArgument, format!("toolbar is \"full\", \"basic\" or a layout, not {other:?}"))),
+    }
+}
+
 #[cfg(test)]
 mod tests;

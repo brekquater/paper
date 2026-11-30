@@ -76,6 +76,10 @@ impl WordApp {
     /// shell's regions; a window another command swapped in mid-draw returns none.
     pub(super) fn paint_window(&mut self, ui: &mut egui::Ui) -> ShellRegions {
         crate::announce::expose(self, ui.ctx());
+        // Whatever asked for it (Print, Options, the Start screen…), Backstage stays shut.
+        if !self.file_tab {
+            self.ui.backstage = false;
+        }
         let mode = self.screen_mode();
         let dropped = self.ribbon_dropped;
         let shell = AppShell::new(WindowKey::main())

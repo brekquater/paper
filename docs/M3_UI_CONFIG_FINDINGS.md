@@ -1,6 +1,6 @@
 # M3 findings: toolbar configuration, permissions, fullscreen
 
-- Status: Accepted 2026-11-30. Permissions (§2) implemented (PR #12); §1, §3 and §4 to do
+- Status: Accepted 2026-11-30. Permissions (§2) and toolbar presets (§1, with a switch for File) implemented (PR #12); §3 and §4 to do
 - Date: 2026-11-30
 - Scope: the M3 items left after the React adapter (ROADMAP M3): Basic/Advanced presets and toolbar
   configuration, UI visibility separate from command permissions, container sizing and fullscreen.

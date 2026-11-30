@@ -116,6 +116,23 @@ impl PaperEditor {
         self.run(command, params).map(|v| v.to_string())
     }
 
+    /// The ribbon: `preset` is `full` (the whole ribbon), `basic` (one tab of everyday commands) or
+    /// `custom` (`layout`: a Customize Ribbon layout as JSON, `{tabs, qat}`). `file_tab` shows or
+    /// hides the File tab (Backstage); by default `full` and `custom` show it and `basic` doesn't.
+    /// The host's own setting: the user's permissions don't apply to it.
+    #[wasm_bindgen(js_name = setToolbar)]
+    pub fn set_toolbar(&self, preset: &str, layout: Option<String>, file_tab: Option<bool>) -> Result<(), JsValue> {
+        let (layout, file_default) = api::toolbar(preset, layout.as_deref()).map_err(api_err)?;
+        self.with_app(|app| {
+            let policy = std::mem::take(&mut app.session.policy);
+            let r = app.execute("tools.customizeRibbon", json!({"layout": layout}));
+            app.session.policy = policy;
+            app.file_tab = file_tab.unwrap_or(file_default);
+            r.map(|_| ())
+        })?
+        .map_err(|e| err(Code::InvalidArgument, e))
+    }
+
     /// What the user may do: `read_only` refuses every command that changes the document, `deny`
     /// refuses command ids and `prefix.*` groups. Refused commands are greyed out in the interface
     /// and fail with `permission-denied`. Not a security boundary: the host's server still checks.

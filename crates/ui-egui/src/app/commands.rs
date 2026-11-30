@@ -519,6 +519,9 @@ impl WordApp {
     pub(crate) fn ui_command(&mut self, id: &str, p: &Value) -> Option<Result<Value, String>> {
         let s = |k: &str| p.get(k).and_then(Value::as_str);
         Some(Ok(match id {
+            "ui.tab" | "ui.backstage" if !self.file_tab && (id == "ui.backstage" || s("tab") == Some("File")) => {
+                return Some(Err("the File tab is turned off in this editor".into()));
+            }
             "ui.tab" => {
                 let tab = s("tab").unwrap_or("Home").to_string();
                 if tab == "File" {

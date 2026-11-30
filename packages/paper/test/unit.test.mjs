@@ -25,6 +25,10 @@ function fakeModule() {
           emit: (e, d) => [...listeners].filter(([, ev]) => ev === e).forEach(([f]) => f(d)),
           setAuthor: (n) => calls.push(['author', n]),
           setPermissions: (ro, deny) => calls.push(['permissions', ro, deny]),
+          setToolbar(preset, layout, fileTab) {
+            if (preset === 'tiny') throw rustError('invalid-argument', 'bad toolbar');
+            calls.push(['toolbar', preset, layout, fileTab]);
+          },
           execute(id, params) {
             if (id === 'nope') throw rustError('unknown-command', 'unknown command "nope"');
             if (id === 'review.newComment') throw rustError('permission-denied', 'review.newComment: not allowed in this editor');
@@ -186,4 +190,21 @@ test('permissions: set at create, replaced later, refusals keep their code', asy
   assert.throws(() => ed.execute('review.newComment'), (e) => e instanceof PaperError && e.code === 'permission-denied');
   ed.destroy();
   assert.throws(() => ed.setPermissions({ readOnly: true }), (e) => e.code === 'destroyed');
+});
+
+test('toolbar: presets and layouts reach the wasm; none given, none sent', async () => {
+  await createEditor(fakeContainer(), { assets: 'https://example.test/p/' });
+  assert.deepEqual(calls.filter(([c]) => c === 'toolbar'), []);
+  const ed = await createEditor(fakeContainer(), { assets: 'https://example.test/p/', toolbar: 'basic' });
+  const layout = { tabs: [{ name: 'Draw', hidden: true }], qat: ['edit.undo'] };
+  ed.setToolbar(layout, { fileTab: false });
+  ed.setToolbar('full');
+  await createEditor(fakeContainer(), { assets: 'https://example.test/p/', fileTab: false });
+  assert.deepEqual(calls.filter(([c]) => c === 'toolbar'), [
+    ['toolbar', 'basic', undefined, undefined],
+    ['toolbar', 'custom', JSON.stringify(layout), false],
+    ['toolbar', 'full', undefined, undefined],
+    ['toolbar', 'full', undefined, false],
+  ]);
+  assert.throws(() => ed.setToolbar('tiny'), (e) => e.code === 'invalid-argument');
 });

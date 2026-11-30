@@ -449,6 +449,9 @@ pub struct WordApp {
     /// Whether the current command was entered by an input method's own transaction. The engine
     /// uses it to keep IME commits from setting the application-change signal.
     pub(crate) ime_origin: bool,
+    /// The File tab (Backstage) can open. An embedding host turns it off: then the tab, Share and
+    /// the account button don't show, `ui.backstage` and File refuse, and nothing else can open it.
+    pub file_tab: bool,
     /// Whether the current command is a user's ([`WordApp::run`]), not a script's or an agent's
     /// ([`WordApp::execute`]): only a user's command opens the dialog an engine request asks for.
     pub(crate) user_origin: bool,

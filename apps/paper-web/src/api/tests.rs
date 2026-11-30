@@ -74,3 +74,39 @@ fn commands_ts_matches_the_registry() {
     let have = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
     assert!(have == want, "{} is stale; regenerate with PAPER_UPDATE_COMMANDS=1 cargo test -p paper-web commands_ts", path.display());
 }
+
+#[test]
+fn basic_toolbar_names_real_commands_and_hides_every_built_in_tab() {
+    for (_, ids) in BASIC_GROUPS {
+        for id in ids.iter().chain(BASIC_QAT) {
+            assert!(is_command(id), "{id} is not a command");
+        }
+    }
+    let (layout, file) = toolbar("basic", None).unwrap_or_default();
+    assert!(!file);
+    let read = paper_engine::RibbonLayout::from_value(&layout);
+    let shown: Vec<_> = read.tabs().iter().filter(|t| !t.hidden).map(|t| t.name.clone()).collect();
+    assert_eq!(shown, ["Basic"]);
+    assert_eq!(read.qat(), BASIC_QAT);
+}
+
+#[test]
+fn toolbar_presets_and_custom_layouts() {
+    assert_eq!(toolbar("full", None).map(|t| t.1), Ok(true));
+    let custom = toolbar("custom", Some(r#"{"tabs": [{"name": "Draw", "hidden": true}]}"#));
+    assert_eq!(custom.map(|t| t.1), Ok(true));
+    assert_eq!(toolbar("custom", Some("[1]")).map_err(|e| e.code), Err(Code::InvalidArgument));
+    assert_eq!(toolbar("custom", Some("{nope")).map_err(|e| e.code), Err(Code::InvalidArgument));
+    assert_eq!(toolbar("tiny", None).map_err(|e| e.code), Err(Code::InvalidArgument));
+}
+
+/// Through the engine: the basic layout is what the ribbon then shows.
+#[test]
+fn basic_toolbar_applies_through_customize_ribbon() {
+    let mut s = paper_engine::Session::new(paper_engine::blank_document(&paper_geom::Region::default()));
+    let (layout, _) = toolbar("basic", None).unwrap_or_default();
+    let r = s.run("tools.customizeRibbon", &serde_json::json!({"layout": layout}));
+    assert!(r.is_ok(), "{r:?}");
+    let shown: Vec<_> = s.ribbon.tabs().iter().filter(|t| !t.hidden).map(|t| t.name.clone()).collect();
+    assert_eq!(shown, ["Basic"]);
+}

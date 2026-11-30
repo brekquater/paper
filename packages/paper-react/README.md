@@ -33,6 +33,7 @@ function Editor() {
 | `ui` | `ribbon` (default) or `pages`. Changing it mounts a new editor. |
 | `assets` | Where `paper_web.js` and `paper_web_bg.wasm` are served. Changing it mounts a new editor. |
 | `author` | The name comments and tracked changes are signed with (display only). |
+| `toolbar`, `fileTab` | The ribbon: `full`, `basic` or a layout, and whether File shows (see `@brekquater/paper`). Set from start-up, compared by value. |
 | `permissions` | `{ readOnly?, deny? }`: what the user may do (see `@brekquater/paper`). Compared by value; a change applies to the running editor. |
 | `document` | `{ data, format?, name?, password? }`. Opened when the editor is ready and whenever a new object is passed; the same object is not reopened. |
 | `className`, `style` | The editor fills this element: give it a height. |

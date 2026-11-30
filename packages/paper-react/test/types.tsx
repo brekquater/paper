@@ -16,6 +16,8 @@ export function Uses({ file }: { file: File }) {
         ui="pages"
         author="Ann"
         permissions={{ readOnly: true, deny: ['review.*'] }}
+        toolbar="basic"
+        fileTab={false}
         document={{ data: file, password: 'pw' }}
         style={{ height: 600 }}
         onReady={(ed) => ed.execute('format.bold')}

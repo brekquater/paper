@@ -13,6 +13,7 @@ The public API is the TypeScript SDK in `packages/paper` (`@brekquater/paper`), 
 | `editor.execute(command, paramsJson)` | Runs an engine or UI command by id (`format.bold`, `text.insert`…; `""` for no params) and returns its JSON result. |
 | `editor.load(name, bytes, format?, password?)` | Opens a document from a `Uint8Array` **in place of** the current one (its unsaved changes are discarded). `format` names the format, else `name`'s extension, else the content. `password` opens an encrypted Word or OpenDocument file. Refuses more than 512 MiB. |
 | `editor.on(event, fn)` / `editor.off(event, fn)` | Listen for `change` (`{document, revision}`), `selectionchange` (`{document, anchor, focus}`), `dirty` (`{dirty}`) or `save` (`{name, saveAs, bytes}`). Listeners run after the editor's frame, so they may call the editor. |
+| `editor.setToolbar(preset, layoutJson?, fileTab?)` | The ribbon: `full`, `basic` (`src/api.rs`: one everyday tab, File off) or `custom` (a Customize Ribbon layout, `{tabs, qat}`). `fileTab` shows or hides File (Backstage) and Share; while it's off nothing opens Backstage. |
 | `editor.setPermissions(readOnly, deny)` | What the user may do: `readOnly` refuses every command that changes the document, `deny` refuses ids and `prefix.*` groups. Greyed out in the interface, refused everywhere (`permission-denied`); `load`/`export` are not limited. Enforced in the engine (`crates/engine/src/policy.rs`). Not a security boundary. |
 | `editor.setAuthor(name)` | The name new comments and tracked changes are signed with (up to 200 characters). Display metadata only, not authentication. |
 | `editor.export(format)` | Returns the document as a `Uint8Array` in `format` (`docx`, `odt`, `rtf`, `html`, `md`, `txt`, `tex`, `pdf`). An export is a copy, not a save. |
@@ -27,7 +28,7 @@ still uses the browser's file picker. Preferences stay in memory.
 Failures throw an `Error` with a `code` (`apps/paper-web/src/api.rs`: `unsupported-format`,
 `password-required`, `wrong-password`, `unknown-command`, `permission-denied`…).
 
-Not yet: host configuration of the ribbon, permissions.
+Not yet: fullscreen, `canExecute`.
 
 ## Build
 

@@ -26,6 +26,12 @@ editor.destroy();
 - Errors are `PaperError`s with a `code`: `init-failed`, `invalid-argument`, `unsupported-format`,
   `malformed-input`, `password-required`, `wrong-password`, `too-large`, `unknown-command`,
   `permission-denied`, `command-failed`, `export-failed`, `destroyed`.
+- `toolbar` (on `createEditor`, or later with `editor.setToolbar`): `'full'` (the whole ribbon,
+  default), `'basic'` (one tab: clipboard, font, paragraph, picture, table, link, comment; Undo and
+  Redo above it; no File tab) or a `RibbonLayout` (`{ tabs, qat }`: Word's Customize Ribbon, any
+  command in custom groups). `fileTab: false` hides File (Backstage) and the Share button; nothing
+  then opens it. Built-in groups can't be trimmed, and contextual tabs (Table Design, Picture
+  Format…) still come up with the selection. For no ribbon at all, use `ui: 'pages'`.
 - `permissions: { readOnly?, deny? }` (on `createEditor`, or later with `editor.setPermissions`):
   `readOnly` refuses every command that changes the document; `deny` refuses command ids and
   groups (`review.*`). Refused commands are greyed out in the ribbon and menus, and every path
