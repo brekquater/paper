@@ -285,3 +285,11 @@ old build's first run was its fastest on open and export):
 
 So opt-level "z" costs real speed. Not yet tried: opt-level "s", or "z" everywhere with opt-level 3
 for the hot crates (layout, fonts and shaping, document, engine).
+
+## 2026-11-30: Help and Mailings removed
+
+Removed the Help ribbon tab and the whole Mailings feature (tab, mail merge commands and dialogs,
+Envelopes and Labels, recipient lists, the spreadsheet reader that only fed them). Kept: merge fields
+and mail merge settings already in a DOCX, About (File page), command search, CSV for Insert
+Spreadsheet, and MERGEFIELD in Insert > Field. Verified: workspace clippy, fmt, `xtask layers` and
+`assets`, and 4,295 of 4,295 tests passed (4 skipped).

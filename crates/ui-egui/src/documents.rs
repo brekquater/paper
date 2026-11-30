@@ -63,7 +63,6 @@ impl WordApp {
         self.restrict = crate::restrict_pane::RestrictPane { open: self.restrict.open, ..Default::default() };
         self.status = None;
         self.change_picture_target = None;
-        self.recipient_list_pending = false;
         self.nav_search_focus = false;
         self.smart_art_item = None;
         self.info_editing = None;

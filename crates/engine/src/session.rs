@@ -194,8 +194,6 @@ pub struct Session {
     pub building_blocks: std::collections::BTreeMap<String, Fragment>,
     /// Citation style: APA, MLA, Chicago, IEEE.
     pub bib_style: String,
-    /// Mail merge data source and preview.
-    pub merge: crate::cmd::mailings::MergeState,
     /// Requests from commands to the UI (open a dialog, scroll…), drained by the front end.
     pub ui_requests: Vec<Value>,
     /// Preferences the front end saves between runs.

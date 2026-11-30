@@ -97,10 +97,6 @@ impl WordApp {
         if id == "file.accessibility" && r.is_ok() {
             self.session.view.accessibility_pane = true;
         }
-        // Match Fields and Check for Errors show what they found.
-        if let Ok(v) = &r {
-            let _ = dialogs::merge_dialogs::report(self, id, v);
-        }
         r
     }
 
@@ -736,14 +732,6 @@ impl WordApp {
             "ui.fileBrowser" => {
                 return Some(self.ask_file_browser(s("purpose").unwrap_or("document"), s("folder")));
             }
-            // Mailings › Select Recipients › Use an Existing List…: pick a CSV/TSV/text file and
-            // load it as the mail-merge recipients. Opens system UI, like `ui.openFileDialog`.
-            "ui.openRecipientList" => {
-                self.pick_recipient_list();
-                // Pending while the host's picker is still open; a service that answers at once has loaded the list.
-                self.recipient_list_pending = self.file_dialog_open();
-                json!({"pending": self.recipient_list_pending})
-            }
             // File › Options › General › Make Paper the default… changes the user's system
             // default apps (Linux) or opens system settings (Windows), so only a click on that
             // button does it ([`WordApp::make_default_app`]); scripts, the control channel and
@@ -879,17 +867,7 @@ impl WordApp {
         }
     }
 
-    /// The picker request for a mail-merge recipient list.
-    fn recipients_request() -> PickRequest {
-        PickRequest::open("recipients").filter("Recipient lists", &["csv", "tsv", "txt", "xlsx", "xls", "ods"])
-    }
-
-    /// Pick a recipient list; on the web the file arrives through the host's picker.
-    fn pick_recipient_list(&mut self) {
-        let _ = self.ask_file(Self::recipients_request(), file_dialogs::AfterPick::Recipients);
-    }
-
-    /// `ui.fileBrowser`: the in-app chooser for `purpose` (document, picture, recipients, save,
+    /// `ui.fileBrowser`: the in-app chooser for `purpose` (document, picture, save,
     /// export), even when a system dialog was asked for and never showed up (it is given up as
     /// cancelled). `folder` is where it starts, when it lies inside the automation folder.
     #[cfg(not(target_arch = "wasm32"))]
@@ -899,7 +877,6 @@ impl WordApp {
         let document = self.session.document_id();
         let (request, after) = match purpose {
             "picture" => (PickRequest::open("picture"), file_dialogs::AfterPick::Picture),
-            "recipients" => (Self::recipients_request(), file_dialogs::AfterPick::Recipients),
             "save" => {
                 // The same request as Browse…, with the save types of the name.
                 let name = self.default_save_name();
@@ -932,33 +909,10 @@ impl WordApp {
         Ok(json!({"open": self.file_dialog_open()}))
     }
 
-    /// Load mail-merge recipients and say how many there are. A workbook with several sheets
-    /// shows Select Table to choose one first.
-    pub(crate) fn load_recipients(&mut self, params: Value) -> Result<Value, String> {
-        let r = self.run("mailings.recipients", params.clone());
-        if let Ok(v) = &r
-            && v.get("chooseSheet").and_then(Value::as_bool) == Some(true)
-        {
-            let sheets = v
-                .get("sheets")
-                .and_then(Value::as_array)
-                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
-                .unwrap_or_default();
-            let _ = dialogs::merge_dialogs::open_select_table(self, sheets, params);
-        } else if let Ok(v) = &r {
-            let records = v.get("records").and_then(Value::as_u64).unwrap_or(0).to_string();
-            self.status(i18n::fmt(tl!("Recipients: {count}"), &[("count", &records)]));
-        }
-        r
-    }
-
     fn clear_command_targets(&mut self, id: &str) {
         // A pending Change Picture only survives until the next action.
         if !matches!(id, "ui.changePicture" | "picture.change" | "insert.picture") {
             self.change_picture_target = None;
-        }
-        if !matches!(id, "ui.openRecipientList" | "mailings.recipients") {
-            self.recipient_list_pending = false;
         }
     }
 
@@ -974,14 +928,10 @@ impl WordApp {
 }
 
 /// The dialog a user-run command opens when it lacks the input it needs (scripts and agents get
-/// the command's own error or default instead): Select Recipients and Edit Recipient List without
-/// data, Insert Merge Field without a field, Find Recipient without text, the If and Skip
-/// Record If rules (or Rules with no rule at all) without a field, Finish & Merge and Print
-/// Documents without records, Table Properties without settings, Symbol and Field without a
-/// character or code, and Enclose Characters without a shape.
+/// the command's own error or default instead): Table Properties without settings, Symbol and
+/// Field without a character or code, and Enclose Characters without a shape.
 fn input_dialog(id: &str, params: &Value) -> Option<&'static str> {
-    input_dialog_mailings(id, params)
-        .or_else(|| input_dialog_insert(id, params))
+    input_dialog_insert(id, params)
         .or_else(|| input_dialog_table(id, params))
         .or_else(|| input_dialog_references(id, params))
         .or_else(|| input_dialog_other(id, params))
@@ -993,25 +943,6 @@ fn has_value(params: &Value, key: &str) -> bool {
 
 fn no_settings(params: &Value) -> bool {
     params.as_object().is_none_or(|fields| fields.is_empty())
-}
-
-fn input_dialog_mailings(id: &str, params: &Value) -> Option<&'static str> {
-    match id {
-        "mailings.rules" if !has_value(params, "field") => match params.get("rule").and_then(Value::as_str).map(str::to_ascii_uppercase).as_deref() {
-            None | Some("IF") => Some("ruleIf"),
-            Some("SKIPIF") => Some("ruleSkipIf"),
-            _ => None,
-        },
-        "mailings.recipients" if !["csv", "path", "data", "rows"].into_iter().any(|key| has_value(params, key)) => Some("recipientList"),
-        "mailings.editRecipients" if !has_value(params, "rows") => Some("recipientList"),
-        "mailings.insertField" if !has_value(params, "field") => Some("insertMergeField"),
-        "mailings.findRecipient" if !has_value(params, "text") => Some("findRecipient"),
-        "mailings.finish" if !["path", "records", "from", "to"].into_iter().any(|key| has_value(params, key)) => Some("mergeRecords"),
-        "mailings.printDocuments" if !["records", "from", "to"].into_iter().any(|key| has_value(params, key)) => Some("printRecords"),
-        "mailings.envelopes" if no_settings(params) => Some("envelopes"),
-        "mailings.labels" if no_settings(params) => Some("labels"),
-        _ => None,
-    }
 }
 
 fn input_dialog_insert(id: &str, params: &Value) -> Option<&'static str> {

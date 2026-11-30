@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use super::WordApp;
 
-pub const TABS: [&str; 12] = paper_engine::ribbon::TABS;
+pub const TABS: [&str; 10] = paper_engine::ribbon::TABS;
 
 /// True when the caret/selection touches a picture.
 pub fn has_picture_selected(s: &paper_engine::Session) -> bool {

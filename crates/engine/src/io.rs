@@ -679,7 +679,7 @@ fn read_bounded(file: std::fs::File, meta: &std::fs::Metadata, limit: u64) -> st
 /// document.
 pub const MAX_READ_FILE: u64 = 2 << 30;
 
-/// The bytes of the file at `path`, for commands that take a path (pictures, mail-merge data).
+/// The bytes of the file at `path`, for commands that take a path (pictures).
 /// Every such read goes through here so the automation read root applies ([`crate::file_access`]).
 /// Only a regular file is read, and at most [`MAX_READ_FILE`] bytes of it: a named pipe blocks
 /// when opened and a device like `/dev/zero` never reaches end of file.

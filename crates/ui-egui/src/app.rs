@@ -59,7 +59,6 @@ impl WordApp {
         let announcement = None;
         let previews = Default::default();
         let change_picture_target = None;
-        let recipient_list_pending = false;
         let ribbon_dropped = false;
         let nav_search_focus = false;
         let escape_free = false;
@@ -122,7 +121,6 @@ impl WordApp {
             announcement,
             previews,
             change_picture_target,
-            recipient_list_pending,
             ribbon_dropped,
             nav_search_focus,
             escape_free,

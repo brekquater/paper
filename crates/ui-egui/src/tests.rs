@@ -355,7 +355,6 @@ struct InputRow {
 /// One mapping rule: command and parameters → dialog key.
 #[test]
 fn input_dialog_opens_for_users_and_never_for_scripts() {
-    let csv = json!({"csv": "First Name,City\nAda,London"});
     let rows = vec![
         InputRow {
             command: "insert.icon",
@@ -390,39 +389,7 @@ fn input_dialog_opens_for_users_and_never_for_scripts() {
             scripts: ForScripts::Errors,
             applies_with: None,
         },
-        InputRow {
-            command: "mailings.rules",
-            params: json!({"rule": "IF"}),
-            setup: vec![("mailings.recipients", csv.clone())],
-            dialog: "ruleIf",
-            scripts: ForScripts::Data,
-            applies_with: None,
-        },
-        InputRow {
-            command: "mailings.matchFields",
-            params: json!({}),
-            setup: vec![("mailings.recipients", csv.clone())],
-            dialog: "matchFields",
-            scripts: ForScripts::Data,
-            applies_with: None,
-        },
-        InputRow {
-            command: "mailings.checkErrors",
-            params: json!({}),
-            setup: vec![("mailings.recipients", csv)],
-            dialog: "checkErrors",
-            scripts: ForScripts::Data,
-            applies_with: None,
-        },
     ];
-    // What a script gets from `row`'s command, on the same setup.
-    let script_reply = |row: &InputRow| {
-        let mut script = app();
-        for (command, params) in &row.setup {
-            script.run(command, params.clone()).unwrap();
-        }
-        script.execute(row.command, row.params.clone()).unwrap()
-    };
     for row in rows {
         let setup = |a: &mut WordApp| {
             for (command, params) in &row.setup {
@@ -432,21 +399,7 @@ fn input_dialog_opens_for_users_and_never_for_scripts() {
         let mut user = app();
         setup(&mut user);
         let reply = user.run(row.command, row.params.clone()).unwrap();
-        // Match Fields and Check for Errors ask nothing: they report what they found, so the user's reply is the
-        // command's data, as a script's is, and the dialog shows it (production's `Dialog::report`).
-        if matches!(row.command, "mailings.matchFields" | "mailings.checkErrors") {
-            assert_eq!(pending_of(&reply), None, "{}: a report asks nothing", row.command);
-            assert_eq!(reply, script_reply(&row), "{}: the user gets the data a script gets", row.command);
-            if row.dialog == "matchFields" {
-                assert!(
-                    user.dialog_host.open_dialogs().into_iter().any(|d| d.key.as_deref() == Some(row.dialog)),
-                    "{}: its report shows",
-                    row.command
-                );
-            }
-        } else {
-            assert_eq!(pending_of(&reply), Some(row.dialog), "{}: a user is asked", row.command);
-        }
+        assert_eq!(pending_of(&reply), Some(row.dialog), "{}: a user is asked", row.command);
         assert!(!user.dialog_host.is_empty(), "{}: the dialog is open", row.command);
         if let Some(params) = &row.applies_with {
             let mut applied = app();
@@ -2684,182 +2637,6 @@ fn programmatic_commands_never_prompt() {
     control::handle(&mut a, &ctx, &req);
     assert_eq!(prompt(&a), None);
     assert!(!body_text(&a).contains(UNSAVED));
-}
-
-const MAILINGS: [&str; 4] = ["mailings.envelopes", "mailings.labels", "mailings.finish", "mailings.printDocuments"];
-
-/// What the user gave: Envelopes and Labels without anything open their dialogs.
-fn mailing(id: &str) -> Value {
-    match id {
-        "mailings.envelopes" => json!({"delivery": "Ada"}),
-        "mailings.labels" => json!({"text": "Ada"}),
-        _ => json!({"records": "all"}),
-    }
-}
-
-/// Finish & Merge and Print Documents from the ribbon ask which records first; with
-/// records given (scripts, the dialog's OK) they merge.
-#[test]
-fn finish_and_print_documents_ask_which_records() {
-    let mut a = app();
-    a.run("mailings.recipients", json!({"csv": "Name\nAda\nAlan"})).unwrap();
-    for (id, dialog) in [("mailings.finish", "mergeRecords"), ("mailings.printDocuments", "printRecords")] {
-        assert_eq!(a.run(id, json!({})).unwrap(), json!({"pending": dialog}));
-        assert_eq!(prompt(&a), Some(dialog));
-        let fields = open_dialog(&a).map(|d| d.1).unwrap_or_default();
-        // The form's fields are typed: the number fields hold numbers, not their text.
-        assert!(fields["from"].as_f64() == Some(1.0) && fields["to"].as_f64() == Some(2.0), "{fields}");
-        close_dialogs(&mut a, &crate::test_harness::context());
-    }
-}
-
-/// Envelopes, Labels and Finish & Merge open their result as a new document beside the
-/// unsaved one, like New, asking nothing.
-#[test]
-fn mailings_open_beside_unsaved_work() {
-    for id in MAILINGS {
-        let mut a = typed();
-        a.run("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-        let document = a.session.document_id();
-        a.run(id, mailing(id)).unwrap();
-        assert_eq!(prompt(&a), None, "{id}");
-        assert_ne!(a.session.document_id(), document, "{id}: the result is a new document");
-        assert_eq!(a.session.path, None);
-        a.run("view.switchWindows", json!({"id": document})).unwrap();
-        assert!(body_text(&a).contains(UNSAVED) && a.session.dirty, "{id}: the unsaved document is still open");
-    }
-    // A `path` that isn't text merges into a new document beside this one, like no path at all.
-    let mut a = typed();
-    a.run("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-    let document = a.session.document_id();
-    a.run("mailings.finish", json!({"path": null, "records": "all"})).unwrap();
-    assert_eq!(prompt(&a), None);
-    assert_ne!(a.session.document_id(), document);
-}
-
-/// A clean document is replaced straight away, like New; a merge written to a file
-/// (`mailings.finish` with `path`) doesn't replace anything, so it never asks.
-#[test]
-fn mailings_on_a_clean_document_or_into_a_file_do_not_ask() {
-    let dir = scratch("merge-to-file");
-    for id in MAILINGS {
-        let mut a = app();
-        a.run("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-        a.run("file.save", json!({"path": dir.join("saved.docx").to_string_lossy()})).unwrap();
-        assert!(!a.session.dirty);
-        let document = a.session.document_id();
-        a.run(id, mailing(id)).unwrap();
-        assert_eq!(prompt(&a), None, "{id}");
-        assert_ne!(a.session.document_id(), document, "{id}");
-    }
-    let out = dir.join("merged.docx");
-    let mut a = typed();
-    a.run("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-    a.run("mailings.finish", json!({"path": out.to_string_lossy()})).unwrap();
-    assert_eq!(prompt(&a), None);
-    assert!(out.exists());
-    assert!(body_text(&a).contains(UNSAVED));
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-/// The result is a new, untitled document: Save and the title never point at the
-/// file the original came from.
-#[test]
-fn mailings_results_never_save_over_the_original() {
-    for id in MAILINGS {
-        let dir = scratch(&format!("mailings-{}", id.len()));
-        let path = docx_on_disk(&dir, "Signed contract");
-        let mut a = app();
-        a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
-        a.run("text.insert", json!({"text": "Revised "})).unwrap();
-        a.run("file.save", json!({})).unwrap();
-        a.run("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-        a.run("text.insert", json!({"text": "Again "})).unwrap();
-        let saved = std::fs::read(&path).unwrap();
-        a.run(id, mailing(id)).unwrap();
-        assert_eq!(prompt(&a), None);
-
-        assert_eq!(a.session.path, None, "{id}");
-        assert_ne!(a.title_stem(), "contract", "{id}: titled as a new document");
-        a.run("text.insert", json!({"text": "Note "})).unwrap();
-        a.run("file.save", json!({})).unwrap();
-        a.run("edit.undo", json!({})).unwrap();
-        a.run("edit.undo", json!({})).unwrap();
-        a.run("file.save", json!({})).unwrap();
-        assert_eq!(std::fs::read(&path).unwrap(), saved, "{id}: the original file is never overwritten");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
-
-/// Scripts and agents (control channel, MCP bridge) replace the document without a question.
-#[test]
-fn programmatic_mailings_never_prompt() {
-    let ctx = crate::test_harness::context();
-    for id in MAILINGS {
-        let mut a = typed();
-        a.execute("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-        let document = a.session.document_id();
-        let (req, _reply) = ControlRequest::new("engine.execute", json!({"command": id}));
-        control::handle(&mut a, &ctx, &req);
-        assert_eq!(prompt(&a), None, "{id}");
-        assert_ne!(a.session.document_id(), document, "{id}");
-        assert_eq!(a.session.path, None, "{id}");
-    }
-}
-
-/// An agent's Undo while a prompt about the mailing result B was up must not
-/// bring document A back under B, where Don't Save would throw A away. The result is its
-/// own document: Undo stays in B, and Don't Save closes B and shows A, unsaved work intact.
-#[test]
-fn undo_after_a_mailing_cannot_redirect_a_pending_prompt() {
-    for id in MAILINGS {
-        let mut a = typed();
-        a.execute("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-        let first = a.session.document_id();
-        a.execute(id, json!({})).unwrap();
-        let b = a.session.document_id();
-        assert_ne!(b, first, "{id}");
-        a.run("text.insert", json!({"text": "Edited result "})).unwrap();
-        a.run("file.close", json!({})).unwrap();
-        assert_eq!(prompt(&a), Some("saveChanges"), "{id}");
-
-        a.execute("edit.undo", json!({})).unwrap();
-        assert_eq!(a.session.document_id(), b, "{id}");
-        a.run("ui.saveChanges", json!({"answer": "dontSave"})).unwrap();
-        assert!(!a.session.is_open(b), "{id}: Don't Save closed the document it asked about");
-        assert_eq!(a.session.document_id(), first, "{id}");
-        assert!(body_text(&a).contains(UNSAVED) && a.session.dirty, "{id}");
-    }
-}
-
-/// With undo kept across the swap, Undo → Save As → Redo put the mailing result
-/// under the saved file, and Save then wrote it there.
-#[test]
-fn redo_after_a_mailing_cannot_put_the_result_under_a_saved_file() {
-    for id in MAILINGS {
-        let dir = scratch(&format!("mailings-redo-{}", id.len()));
-        let path = docx_on_disk(&dir, "Signed contract");
-        let copy = dir.join("copy.docx");
-        let on_file = |p: &std::path::Path| paper_engine::io::open_path(p).unwrap().plain_text(paper_doc::StoryRef::Body);
-        let mut a = app();
-        a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
-        a.run("mailings.recipients", json!({"csv": "Name\nAda"})).unwrap();
-        a.run("file.save", json!({})).unwrap();
-        a.run(id, mailing(id)).unwrap();
-        assert_eq!(prompt(&a), None, "{id}: the document was saved");
-        let result = body_text(&a);
-
-        a.run("edit.undo", json!({})).unwrap();
-        assert_eq!(body_text(&a), result, "{id}: history starts afresh, like New");
-        a.run("file.saveAs", json!({"path": copy.to_string_lossy()})).unwrap();
-        let written = on_file(&copy);
-        a.run("edit.redo", json!({})).unwrap();
-        assert_eq!(body_text(&a), result, "{id}: nothing to redo");
-        a.run("file.save", json!({})).unwrap();
-        assert_eq!(on_file(&copy), written, "{id}");
-        assert!(on_file(&path).contains("Signed contract"), "{id}: the original is untouched");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
 }
 
 /// Web Save of an opened .docm downloads a .docm, so its macros stay (Codex review, docm lane).

@@ -148,9 +148,6 @@ pub(crate) enum Asks {
     Open(String, Value),
     /// A body action that needs the app now; the form's `applied` gets [`Filed::Act`].
     Act(u32),
-    /// The body accepts the dialog (a double click on a list row): files the held OK as OK's button does, so a
-    /// disabled OK stays unreachable.
-    Accept,
 }
 
 /// What a child dialog answered to the form that opened it.
@@ -531,15 +528,6 @@ fn form_settle<F: WordForm>(app: &mut WordApp, ctx: &Context, id: DialogId) -> S
                 }
             }
             Asks::Act(n) => apply::<F>(app, id, Filed::Act(n), Ok(&[])),
-            Asks::Accept => {
-                if let Some(host) = app.dialog_host.get_mut_by_id::<FormHost<F>>(id)
-                    && host.accepts
-                    && !host.held.is_waiting()
-                {
-                    let form = host.form.clone();
-                    host.held.file(form);
-                }
-            }
             Asks::Open(name, params) => {
                 super::route(app, &name, &params, Some(id));
             }
