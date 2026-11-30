@@ -84,7 +84,7 @@ pub enum CmdError {
     #[error("not available: {0}")]
     Disabled(String),
     /// The host's policy refuses it (`policy.rs`).
-    #[error("{0}: {}", crate::policy::DENIED)]
+    #[error("{id}: {denied}", id = .0, denied = crate::policy::DENIED)]
     Denied(String),
     #[error("{0}")]
     Failed(String),

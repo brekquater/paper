@@ -86,6 +86,8 @@ impl Session {
             goal_x: _,
             page_hint: _,
             registry: _,
+            // The host's settings, not an edit.
+            policy: _,
             author: _,
             initials: _,
             painter: _,

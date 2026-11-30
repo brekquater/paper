@@ -247,6 +247,8 @@ impl Session {
             clipboard_rtf: _,
             clip_history: _,
             registry: _,
+            // The host's policy is the editor's: every open document shares it.
+            policy: _,
             author: _,
             initials: _,
             painter: _,
