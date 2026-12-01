@@ -1,7 +1,8 @@
 name: Pages
 
 # Builds the browser component (web-release profile) and publishes apps/paper-web/www, with the
-# brand kit under brand/, to GitHub Pages. Pages must be set to "GitHub Actions" in the repository
+# brand kit under brand/ and the documentation site (website/, Docusaurus over docs/) under docs/,
+# to GitHub Pages. Pages must be set to "GitHub Actions" in the repository
 # settings.
 on:
   push:
@@ -39,6 +40,12 @@ jobs:
           cargo install wasm-bindgen-cli --version 0.2.129 --locked
       - name: Build the wasm
         run: cargo build --profile web-release --target wasm32-unknown-unknown -p paper-web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the documentation site
+        working-directory: website
+        run: npm ci && npm run build
       - name: Assemble the site
         run: |
           wasm-bindgen --target web --weak-refs --remove-name-section --remove-producers-section \
@@ -46,6 +53,7 @@ jobs:
           mkdir -p site
           cp -r apps/paper-web/www/. site/
           cp -r paper-brand-assets site/brand
+          cp -r website/build site/docs
           touch site/.nojekyll
           ls -la site site/pkg
       - uses: actions/upload-pages-artifact@v5

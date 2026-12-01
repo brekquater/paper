@@ -136,3 +136,15 @@ jobs:
             packages/paper/test-results
             packages/paper-react/test-results
           retention-days: 7
+
+  # The documentation site: builds website/ over docs/; a broken link or anchor fails it.
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+        working-directory: website

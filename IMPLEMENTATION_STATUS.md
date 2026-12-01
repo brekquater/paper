@@ -233,6 +233,12 @@ paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs
 - Found while writing the limits: screen readers get nothing on the web. eframe's web runner
   doesn't pass the AccessKit tree to the browser ("not currently implemented"). To solve before 1.0.
 - The product page's embed snippet shows the SDK, and it links the guide.
+- Docs site (2026-12-01): `website/`, Docusaurus 3.10.2 over `docs/guide`, `VERSIONING.md` and
+  `RELEASING.md` (one source; `.md` read as CommonMark), themed from the brand kit, published by
+  `pages.yml` under `/paper/docs/`; CI job `docs` fails on broken links and anchors. npm
+  `overrides` pin patched `tinypool`, `serialize-javascript` and `uuid` (npm audit: 0). Checked
+  locally in the browser: front page and guide pages, light and dark, 375 px, no console errors.
+  No search yet.
 - Packaging (2026-12-01): `prepack` copies LICENSE and NOTICE into each package and checks the wasm
   build; `packages/scripts/pack.mjs` packs both, checks their contents and writes `SHA256SUMS` and
   `BUILDINFO.json`; `consumer-test.mjs` installs the tarballs into a fresh project and checks the
