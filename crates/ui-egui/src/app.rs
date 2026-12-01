@@ -107,6 +107,7 @@ impl WordApp {
             quit_requested: false,
             ctx: None,
             ime_origin: false,
+            file_tab: true,
             user_origin: false,
             saves_in_flight: Vec::new(),
             fallback_chooser: false,

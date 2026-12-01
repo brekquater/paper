@@ -110,7 +110,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     // contextual ones (the Outlining tab right after File). A contextual tab (Table, Picture
     // Format) may be stored while the selection moved away, and a tab may have been hidden.
     let user_tabs = app.session.ribbon.tabs().into_owned();
-    let mut names: Vec<(String, bool)> = vec![("File".to_string(), false)];
+    let mut names: Vec<(String, bool)> = if app.file_tab { vec![("File".to_string(), false)] } else { Vec::new() };
     names.extend(user_tabs.iter().filter(|e| !e.hidden).map(|e| (e.name.clone(), e.custom)));
     for ct in contextual_tabs(&app.session) {
         if ct == "Outlining" {
@@ -146,7 +146,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         Entry::new(CommandRef::with_params("review.trackChanges", json!({"value": true})), tl!("Reviewing — edits become suggestions").to_string())
             .checked(track),
     ];
-    let ends = [
+    let mut ends = vec![
         // The strip lays these out start to end, so Share, the old strip's outermost button, comes last. As the old
         // strip drew them: Comments and Editing outlined, Share a filled accent button.
         StripEnd::command(tl!("Comments").to_string(), IconSpec::svg(IconId::new("comment")), CommandRef::new("view.commentsPane"))
@@ -159,6 +159,10 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         )
         .variant(Variant::PRIMARY),
     ];
+    // Share opens File's Export page.
+    if !app.file_tab {
+        ends.pop();
+    }
     // The context menu's body captures these, never `app`, which the row body borrows.
     let qat: Vec<String> = app.session.ribbon.qat().into_iter().map(str::to_string).collect();
     let qat_shown = app.ui.quick_access_toolbar;

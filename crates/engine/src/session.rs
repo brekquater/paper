@@ -88,6 +88,8 @@ pub struct Session {
     /// Page the caret was last on (headers/footers repeat on many pages).
     pub page_hint: usize,
     pub registry: Arc<Registry>,
+    /// What the host lets the user do (`policy.rs`); shared by every open document.
+    pub policy: crate::policy::Policy,
     /// Author name for comments and tracked changes.
     pub author: String,
     /// Initials for comments (File › Options › General); empty = the name's initials.

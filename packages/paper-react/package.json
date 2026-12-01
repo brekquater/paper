@@ -1,0 +1,42 @@
+{
+  "name": "@brekquater/paper-react",
+  "version": "0.1.0-alpha.0",
+  "description": "Paper's document editor as a React component.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/unit.test.mjs",
+    "example": "esbuild examples/react/App.tsx --bundle --format=esm --jsx=automatic --outfile=examples/react/app.js && PAPER_SERVE_ROOT=.. node ../paper/test/serve.mjs",
+    "example:build": "esbuild examples/react/App.tsx --bundle --format=esm --jsx=automatic --outfile=examples/react/app.js",
+    "test:browser": "npm run build && npm run example:build && playwright test"
+  },
+  "peerDependencies": {
+    "@brekquater/paper": "0.1.0-alpha.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@brekquater/paper": "file:../paper",
+    "@playwright/test": "1.65.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
+  }
+}

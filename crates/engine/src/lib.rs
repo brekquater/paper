@@ -18,6 +18,7 @@ pub mod keymap;
 pub(crate) mod locale;
 pub mod math_gallery;
 pub mod packs;
+pub mod policy;
 pub(crate) mod prefs;
 pub mod print;
 pub mod ribbon;
@@ -33,6 +34,7 @@ use serde_json::Value;
 
 pub use io::Password;
 pub use locale::{set_bookmark_error, set_reference_error, system_locale};
+pub use policy::Policy;
 pub use ribbon::RibbonLayout;
 pub use session::{
     CellRange, ColumnBlock, DocInfo, DocState, EditSnapshot, FindState, MathEdit, Prefs, Selection, Session, StylesPaneDock, UNDO_LIST_MAX,
@@ -81,6 +83,9 @@ pub enum CmdError {
     Params(String),
     #[error("not available: {0}")]
     Disabled(String),
+    /// The host's policy refuses it (`policy.rs`).
+    #[error("{id}: {denied}", id = .0, denied = crate::policy::DENIED)]
+    Denied(String),
     #[error("{0}")]
     Failed(String),
 }

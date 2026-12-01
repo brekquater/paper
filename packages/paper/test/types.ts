@@ -2,7 +2,19 @@
 import { createEditor, PaperError, type ErrorCode, type EditorEvents } from '../src/index.js';
 
 export async function uses(el: HTMLElement): Promise<void> {
-  const ed = await createEditor(el, { ui: 'pages', assets: '/paper/', author: 'Ann' });
+  const ed = await createEditor(el, { ui: 'pages', assets: '/paper/', author: 'Ann', permissions: { readOnly: true } });
+  ed.setPermissions({ deny: ['review.*', 'format.bold'] });
+  const can: boolean = ed.canExecute('format.bold');
+  const full: Promise<void> = ed.requestFullscreen();
+  void can, full;
+  ed.setToolbar('basic');
+  ed.setToolbar({ tabs: [{ name: 'Mine', custom: true, groups: [{ name: 'G', commands: ['format.bold'] }] }], qat: ['edit.undo'] }, { fileTab: false });
+  // @ts-expect-error: not a preset
+  ed.setToolbar('tiny');
+  // @ts-expect-error: not a command
+  ed.setToolbar({ qat: ['edit.nope'] });
+  // @ts-expect-error: not a command or a group
+  ed.setPermissions({ deny: ['format.nope'] });
   await ed.load(new Blob([]), { format: 'docx', password: 'pw' });
   const pdf: Uint8Array = await ed.export('pdf');
   ed.execute('format.bold');

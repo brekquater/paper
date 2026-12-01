@@ -184,12 +184,48 @@ generated from the engine source, and CI's `commands_ts_matches_the_registry` ch
 real registry), the wasm build and the Chromium test (`npm run test:browser`). Import warnings are
 not reported by the engine yet (M4); `load` returns an empty list.
 
+## M3: React adapter and configuration (implemented 2026-11-30; CI and browser check pending)
+
+`packages/paper-react` (`@brekquater/paper-react`, private, not published): `<PaperEditor>` with
+`ui`, `assets`, `author`, `document` (controlled: a new object opens it), `className`/`style`,
+`onReady`/`onError` and the four event props; the `ref` is the core editor. Unmount destroys the
+editor, also before start-up finishes. Demo: `examples/react` (mount/unmount, ribbon or pages,
+open, download). Found on the way and fixed in the core: `export` and `save` bytes are typed
+`Uint8Array<ArrayBuffer>` so they go straight into a `Blob`; optional options accept `undefined`.
+
+Verified locally: strict build, type tests (including the demo) and 6 jsdom tests (mount, ref,
+Strict Mode and three mount/unmount cycles, unmount during start-up, `ui` remount and start-up
+error, controlled document, event props). Not yet run: the demo against the real wasm.
+Also `canExecute(id)` (paper-web, `Session::why_disabled`) and `requestFullscreen()` (SDK, the
+container's Fullscreen API). The demo (`examples/react`) has every setting: mount/unmount, ribbon
+or pages, full or basic toolbar, read-only, a host Bold button greyed by `canExecute`,
+fullscreen, open and download. Investigation: `docs/M3_UI_CONFIG_FINDINGS.md`.
+
+CI job `browser` (2026-11-30): builds the web wasm as Pages does, then runs both Chromium tests
+against it (no GPU; WebGL through SwiftShader): the SDK through `examples/vanilla` and the React
+demo (canvas fills its element, three mount/unmount cycles, read-only refuses and greys out, the
+basic toolbar has no File tab, a controlled document opens, export). Its first run is on PR #12.
+
+Permissions (2026-11-30): a host policy on the engine session
+(`crates/engine/src/policy.rs`: `readOnly` refuses every command whose spec `mutates`, `deny` takes
+ids and `prefix.*`), checked in `Session::run_command` and `Session::why_disabled`, so a refused
+command fails from every path and its buttons grey out. Error `CmdError::Denied`; SDK code
+`permission-denied`; `createEditor({permissions})`, `editor.setPermissions`, React prop
+`permissions`. The host's `load` and `export` are not limited. Not a security boundary.
+Verified locally: SDK 11 unit tests, React 7 tests, type tests. Toolbar (2026-11-30): `toolbar: 'full' | 'basic' | RibbonLayout` and `fileTab` (SDK, React,
+`setToolbar` in paper-web). The basic preset lives in `apps/paper-web/src/api.rs` and is applied
+with `tools.customizeRibbon {layout}`, every built-in tab hidden. `WordApp::file_tab` (ui-egui) hides
+the File tab and Share and keeps Backstage shut in `paint_window`, whatever asked for it.
+
+Not run locally: the engine and
+paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs`; CI runs them.
+
 ## Milestones
 
 - [x] M0 — baseline audit (done 2026-11-22)
 - [x] M1 — embeddable component proof of concept (ADR 0003; component API done and checked in the browser 2026-11-23)
-- [ ] M2 — framework-independent TypeScript core
-- [ ] M3 — shared UI and React adapter
+- [ ] M2 — framework-independent TypeScript core (implemented, PR #11; browser test pending)
+- [ ] M3 — shared UI and React adapter (implemented, PR #12; demo against the real wasm pending)
 - [ ] M4 — document workflows and quality
 - [ ] M5 — public alpha
 

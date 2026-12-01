@@ -24,8 +24,15 @@ function fakeModule() {
           off: (e, f) => listeners.delete(f),
           emit: (e, d) => [...listeners].filter(([, ev]) => ev === e).forEach(([f]) => f(d)),
           setAuthor: (n) => calls.push(['author', n]),
+          setPermissions: (ro, deny) => calls.push(['permissions', ro, deny]),
+          canExecute: (id) => id !== 'review.newComment',
+          setToolbar(preset, layout, fileTab) {
+            if (preset === 'tiny') throw rustError('invalid-argument', 'bad toolbar');
+            calls.push(['toolbar', preset, layout, fileTab]);
+          },
           execute(id, params) {
             if (id === 'nope') throw rustError('unknown-command', 'unknown command "nope"');
+            if (id === 'review.newComment') throw rustError('permission-denied', 'review.newComment: not allowed in this editor');
             return JSON.stringify({ id, params });
           },
           load(name, bytes, format, password) {
@@ -54,7 +61,19 @@ function fakeContainer() {
       return c;
     },
   };
-  return { ownerDocument: doc, appendChild: (c) => children.push(c), children };
+  const box = {
+    ownerDocument: doc,
+    children,
+    fullscreen: 0,
+    appendChild(c) {
+      c.parentElement = box;
+      children.push(c);
+    },
+    async requestFullscreen() {
+      box.fullscreen++;
+    },
+  };
+  return box;
 }
 
 let loaderRuns;
@@ -170,4 +189,47 @@ test('after destroy every call throws destroyed; destroy twice is fine', async (
 test('importing the package touches no browser globals', async () => {
   const src = await import('node:fs').then((fs) => fs.readFileSync(new URL('../dist/index.js', import.meta.url), 'utf8'));
   assert.ok(!/^\s*(window|document)\./m.test(src));
+});
+
+test('permissions: set at create, replaced later, refusals keep their code', async () => {
+  const ed = await createEditor(fakeContainer(), { assets: 'https://example.test/p/', permissions: { readOnly: true } });
+  ed.setPermissions({ deny: ['review.*', 'format.bold'] });
+  ed.setPermissions({});
+  assert.deepEqual(calls.filter(([c]) => c === 'permissions'), [
+    ['permissions', true, []],
+    ['permissions', false, ['review.*', 'format.bold']],
+    ['permissions', false, []],
+  ]);
+  assert.throws(() => ed.execute('review.newComment'), (e) => e instanceof PaperError && e.code === 'permission-denied');
+  ed.destroy();
+  assert.throws(() => ed.setPermissions({ readOnly: true }), (e) => e.code === 'destroyed');
+});
+
+test('toolbar: presets and layouts reach the wasm; none given, none sent', async () => {
+  await createEditor(fakeContainer(), { assets: 'https://example.test/p/' });
+  assert.deepEqual(calls.filter(([c]) => c === 'toolbar'), []);
+  const ed = await createEditor(fakeContainer(), { assets: 'https://example.test/p/', toolbar: 'basic' });
+  const layout = { tabs: [{ name: 'Draw', hidden: true }], qat: ['edit.undo'] };
+  ed.setToolbar(layout, { fileTab: false });
+  ed.setToolbar('full');
+  await createEditor(fakeContainer(), { assets: 'https://example.test/p/', fileTab: false });
+  assert.deepEqual(calls.filter(([c]) => c === 'toolbar'), [
+    ['toolbar', 'basic', undefined, undefined],
+    ['toolbar', 'custom', JSON.stringify(layout), false],
+    ['toolbar', 'full', undefined, undefined],
+    ['toolbar', 'full', undefined, false],
+  ]);
+  assert.throws(() => ed.setToolbar('tiny'), (e) => e.code === 'invalid-argument');
+});
+
+test('canExecute asks the editor; requestFullscreen uses the container', async () => {
+  const box = fakeContainer();
+  const ed = await createEditor(box, { assets: 'https://example.test/p/' });
+  assert.equal(ed.canExecute('format.bold'), true);
+  assert.equal(ed.canExecute('review.newComment'), false);
+  await ed.requestFullscreen();
+  assert.equal(box.fullscreen, 1);
+  ed.destroy();
+  assert.throws(() => ed.canExecute('format.bold'), (e) => e.code === 'destroyed');
+  await assert.rejects(ed.requestFullscreen(), (e) => e.code === 'destroyed');
 });

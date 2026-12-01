@@ -1,0 +1,5 @@
+node_modules/
+dist/
+examples/react/app.js
+test-results/
+playwright-report/

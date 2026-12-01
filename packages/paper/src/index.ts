@@ -19,13 +19,14 @@ export type ErrorCode =
   | 'wrong-password'
   | 'too-large'
   | 'unknown-command'
+  | 'permission-denied'
   | 'command-failed'
   | 'export-failed'
   | 'destroyed';
 
 const CODES: readonly string[] = [
   'init-failed', 'invalid-argument', 'unsupported-format', 'malformed-input', 'password-required',
-  'wrong-password', 'too-large', 'unknown-command', 'command-failed', 'export-failed', 'destroyed',
+  'wrong-password', 'too-large', 'unknown-command', 'permission-denied', 'command-failed', 'export-failed', 'destroyed',
 ];
 
 /** Every failure the SDK reports. Messages name files at most, never document content. */
@@ -51,25 +52,63 @@ export interface EditorEvents {
   selectionchange: { document: number; anchor: unknown; focus: unknown };
   dirty: { dirty: boolean };
   /** File › Save or Save As inside the editor: the host decides where the file goes. */
-  save: { name: string; saveAs: boolean; bytes: Uint8Array };
+  save: { name: string; saveAs: boolean; bytes: Uint8Array<ArrayBuffer> };
 }
 
 export interface CreateOptions {
   /** `ribbon` (default): the full interface. `pages`: the pages alone, for a host with its own toolbar. */
-  ui?: 'ribbon' | 'pages';
+  ui?: 'ribbon' | 'pages' | undefined;
   /** Where `paper_web.js` and `paper_web_bg.wasm` are served; default: the package's `wasm/` folder. */
-  assets?: string | URL;
+  assets?: string | URL | undefined;
   /** The name comments and tracked changes are signed with. Display metadata, not authentication. */
-  author?: string;
+  author?: string | undefined;
+  /** The ribbon (with `ui: 'ribbon'`); change it later with `setToolbar`. */
+  toolbar?: Toolbar | undefined;
+  /** Show the File tab; see `ToolbarOptions`. */
+  fileTab?: boolean | undefined;
+  /** What the user may do; change it later with `setPermissions`. */
+  permissions?: Permissions | undefined;
+}
+
+/**
+ * What the user may do. Refused commands are greyed out and fail with `permission-denied`.
+ * It stops the editor doing what the host disallows; it is not a security boundary.
+ */
+export interface Permissions {
+  /** No command that changes the document runs: reading, selecting, copying and exporting still work. */
+  readOnly?: boolean | undefined;
+  /** Command ids (`format.bold`) or groups (`review.*`) the user can't run. */
+  deny?: readonly (CommandId | `${string}.*`)[] | undefined;
+}
+
+/** A Customize Ribbon layout: the tabs in order (hidden or not, custom ones with their groups) and the Quick Access Toolbar. */
+export interface RibbonLayout {
+  /** Every tab but File, in order; built-in tabs left out come back, shown. */
+  tabs?: readonly {
+    name: string;
+    custom?: boolean | undefined;
+    hidden?: boolean | undefined;
+    /** Custom groups (after a built-in tab's own). */
+    groups?: readonly { name: string; commands: readonly CommandId[] }[] | undefined;
+  }[] | undefined;
+  qat?: readonly CommandId[] | undefined;
+}
+
+/** `full`: the whole ribbon. `basic`: one tab of everyday commands, no File tab. Or your own layout. */
+export type Toolbar = 'full' | 'basic' | RibbonLayout;
+
+export interface ToolbarOptions {
+  /** Show the File tab (Backstage). Default: yes for `full` and layouts, no for `basic`. */
+  fileTab?: boolean | undefined;
 }
 
 export interface LoadOptions {
   /** The file's format; default: from the name's extension, then from its content. */
-  format?: ImportFormat;
+  format?: ImportFormat | undefined;
   /** The name the document gets; default: the `File`'s name, or `document`. */
-  name?: string;
+  name?: string | undefined;
   /** Opens an encrypted Word or OpenDocument file. */
-  password?: string;
+  password?: string | undefined;
 }
 
 export interface LoadResult {
@@ -135,7 +174,7 @@ export class PaperEditor {
   }
 
   /** The document as a file of `format`. A copy, not a save. */
-  async export(format: ExportFormat): Promise<Uint8Array> {
+  async export(format: ExportFormat): Promise<Uint8Array<ArrayBuffer>> {
     const inner = this.#live();
     try {
       return inner.export(format);
@@ -172,6 +211,49 @@ export class PaperEditor {
   setAuthor(name: string): void {
     try {
       this.#live().setAuthor(name);
+    } catch (e) {
+      throw wrap(e, 'invalid-argument');
+    }
+  }
+
+  /**
+   * Whether `command` can run now, the way the ribbon greys its buttons: it exists, `permissions`
+   * allow it and it applies to the selection. For a host toolbar, check it on `selectionchange`.
+   */
+  canExecute(command: CommandId): boolean {
+    return this.#live().canExecute(command);
+  }
+
+  /**
+   * Show the editor fullscreen (the browser's Fullscreen API on its container); Esc or
+   * `document.exitFullscreen()` ends it. The editor resizes with it. Call it from a user gesture.
+   */
+  async requestFullscreen(): Promise<void> {
+    this.#live();
+    const el = this.#canvas.parentElement;
+    if (!el?.requestFullscreen) throw new PaperError('invalid-argument', 'fullscreen is not available here');
+    try {
+      await el.requestFullscreen();
+    } catch (e) {
+      throw new PaperError('invalid-argument', e instanceof Error ? e.message : String(e), { cause: e });
+    }
+  }
+
+  /** Replace the ribbon. The user's permissions don't limit it. */
+  setToolbar(toolbar: Toolbar, options: ToolbarOptions = {}): void {
+    const inner = this.#live();
+    const [preset, layout] = typeof toolbar === 'string' ? [toolbar, undefined] : ['custom', JSON.stringify(toolbar)];
+    try {
+      inner.setToolbar(preset, layout, options.fileTab);
+    } catch (e) {
+      throw wrap(e, 'invalid-argument');
+    }
+  }
+
+  /** Replace what the user may do. `load` and `export` (the host's) are never limited. */
+  setPermissions(permissions: Permissions): void {
+    try {
+      this.#live().setPermissions(permissions.readOnly ?? false, [...(permissions.deny ?? [])]);
     } catch (e) {
       throw wrap(e, 'invalid-argument');
     }
@@ -229,5 +311,9 @@ export async function createEditor(container: Element, options: CreateOptions = 
   };
   const editor = new PaperEditor(inner, canvas, Object.freeze(formats), Object.freeze(mod.PaperEditor.commands()));
   if (options.author !== undefined) editor.setAuthor(options.author);
+  if (options.toolbar !== undefined || options.fileTab !== undefined) {
+    editor.setToolbar(options.toolbar ?? 'full', { fileTab: options.fileTab });
+  }
+  if (options.permissions !== undefined) editor.setPermissions(options.permissions);
   return editor;
 }

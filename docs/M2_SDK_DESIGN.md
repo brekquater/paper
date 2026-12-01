@@ -77,6 +77,7 @@ editor.destroy();                               // idempotent
 | `password-required` / `wrong-password` | an encrypted document opened without its password, or with the wrong one |
 | `too-large` | over the 512 MiB load limit |
 | `unknown-command` / `command-failed` | `execute` |
+| `permission-denied` | the host's `permissions` refuse the command (added in M3) |
 | `export-failed` | the export failed |
 | `destroyed` | a call after `destroy` |
 

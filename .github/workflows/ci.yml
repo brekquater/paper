@@ -60,3 +60,68 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  # The React adapter (packages/paper-react): built against the core above, tested in jsdom.
+  sdk-react:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+        working-directory: packages/paper
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: packages/paper-react
+
+  # The real editor in Chromium: the web build (as pages.yml builds it), then the SDK's browser test
+  # (examples/vanilla) and the React demo's (examples/react). No GPU: WebGL through SwiftShader.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CRAFT_I18N_DIR: ${{ github.workspace }}/../craft-i18n
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/../craft-fonts
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build inputs (translations, language data, interface fonts)
+        run: |
+          git clone --filter=blob:none https://github.com/storytold/craft-i18n "$CRAFT_I18N_DIR"
+          git -C "$CRAFT_I18N_DIR" checkout "$(cat craft-i18n.rev)"
+          git clone --filter=blob:none https://github.com/storytold/craft-fonts "$CRAFT_FONTS_DIR"
+          git -C "$CRAFT_FONTS_DIR" checkout b076417b5880bd4154bd22f00695b1d28c6bea83
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.129 --locked
+      - name: Build the wasm
+        run: |
+          cargo build --profile web-release --target wasm32-unknown-unknown -p paper-web
+          wasm-bindgen --target web --weak-refs --out-dir packages/paper/wasm \
+            target/wasm32-unknown-unknown/web-release/paper_web.wasm
+          ls -la packages/paper/wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: SDK in Chromium
+        working-directory: packages/paper
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      - name: React demo in Chromium
+        working-directory: packages/paper-react
+        run: |
+          npm ci
+          npm run test:browser
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-reports
+          path: |
+            packages/paper/test-results
+            packages/paper-react/test-results
+          retention-days: 7
