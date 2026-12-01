@@ -30,9 +30,10 @@ the web component and serving it: [`apps/paper-web/README.md`](apps/paper-web/RE
 
 ## Using Paper
 
-The documentation site, <https://brekquater.github.io/paper/docs/>, is built from [`docs/guide/`](docs/guide/README.md)
+The website, <https://brekquater.github.io/paper/> (the live demo and the docs, `website/`), takes its docs from [`docs/guide/`](docs/guide/README.md)
 (quick start, JavaScript API, React, browser support and limits) and
-[`docs/VERSIONING.md`](docs/VERSIONING.md). To preview it: `cd website; npm ci; npm start`.
+[`docs/VERSIONING.md`](docs/VERSIONING.md). To preview it: build the SDK (`cd packages/paper; npm ci; npm run build`), then `cd ../../website; npm ci; npm start`.
+The demo needs the editor's wasm (see the [quick start](docs/guide/quick-start.md)).
 
 ## Documents
 

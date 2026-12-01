@@ -263,3 +263,9 @@ test('the API reference documents every export and editor method', async () => {
   const missing = [...names, ...methods].filter((n) => !doc.includes(`\`${n}`));
   assert.deepEqual(missing, [], 'add these to docs/guide/api.md');
 });
+
+test('bundlers are told to leave the wasm loader import alone', async () => {
+  const fs = await import('node:fs');
+  const built = fs.readFileSync(new URL('../dist/loader.js', import.meta.url), 'utf8');
+  assert.match(built, /import\(\s*\/\* webpackIgnore: true \*\/ \/\* @vite-ignore \*\//);
+});

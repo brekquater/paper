@@ -1,8 +1,7 @@
 name: Pages
 
-# Builds the browser component (web-release profile) and publishes apps/paper-web/www, with the
-# brand kit under brand/ and the documentation site (website/, Docusaurus over docs/) under docs/,
-# to GitHub Pages. Pages must be set to "GitHub Actions" in the repository
+# Publishes the website (website/: the live demo and the docs, Docusaurus) to GitHub Pages, with the
+# editor's wasm (web-release profile) under wasm/. Pages must be set to "GitHub Actions" in the repository
 # settings.
 on:
   push:
@@ -43,22 +42,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build the documentation site
-        working-directory: website
-        run: npm ci && npm run build
-      - name: Assemble the site
+      - name: Build the SDK and the website
+        run: |
+          (cd packages/paper && npm ci && npm run build)
+          (cd website && npm ci && npm run build)
+      - name: Add the editor's wasm
         run: |
           wasm-bindgen --target web --weak-refs --remove-name-section --remove-producers-section \
-            --out-dir apps/paper-web/www/pkg target/wasm32-unknown-unknown/web-release/paper_web.wasm
-          mkdir -p site
-          cp -r apps/paper-web/www/. site/
-          cp -r paper-brand-assets site/brand
-          cp -r website/build site/docs
-          touch site/.nojekyll
-          ls -la site site/pkg
+            --out-dir website/build/wasm target/wasm32-unknown-unknown/web-release/paper_web.wasm
+          touch website/build/.nojekyll
+          ls -la website/build website/build/wasm
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: website/build
 
   deploy:
     needs: build

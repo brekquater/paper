@@ -1,6 +1,7 @@
-// Paper's documentation site. The pages are the Markdown in ../docs (one source: the repository
-// shows the same files), themed with the brand kit (../paper-brand-assets). Published under
-// /paper/docs/ next to the product page (.github/workflows/pages.yml).
+// Paper's website: the front page with the live editor (src/pages, src/components/Demo.js) and the
+// documentation, which is the Markdown in ../docs (one source: the repository shows the same
+// files). Themed with the brand kit (../paper-brand-assets). Published at /paper/ by
+// .github/workflows/pages.yml, which puts the editor's wasm under /paper/wasm/.
 import { themes } from 'prism-react-renderer';
 
 const REPO = 'https://github.com/brekquater/paper';
@@ -10,7 +11,7 @@ export default {
   title: 'Paper',
   tagline: 'An embeddable document editor for web applications.',
   url: 'https://brekquater.github.io',
-  baseUrl: '/paper/docs/',
+  baseUrl: '/paper/',
   trailingSlash: true,
   organizationName: 'brekquater',
   projectName: 'paper',
@@ -33,7 +34,7 @@ export default {
         docs: {
           path: '../docs',
           include: ['guide/**/*.md', 'VERSIONING.md', 'RELEASING.md'],
-          routeBasePath: '/',
+          routeBasePath: 'docs',
           sidebarPath: './sidebars.js',
           editUrl: `${REPO}/edit/master/docs/`,
         },
@@ -49,10 +50,9 @@ export default {
       title: 'Paper',
       logo: { alt: 'Paper', src: 'logos/paper-mark-light.svg', srcDark: 'logos/paper-mark-dark.svg' },
       items: [
-        { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Guide' },
-        { to: '/guide/api/', label: 'API', position: 'left' },
-        // The product page with the live editor, outside this site.
-        { href: 'https://brekquater.github.io/paper/', label: 'Try it', position: 'right' },
+        { to: '/', label: 'Demo', position: 'left', activeBaseRegex: '^/paper/$' },
+        { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
+        { to: '/docs/guide/api/', label: 'API', position: 'left' },
         { href: REPO, label: 'GitHub', position: 'right' },
       ],
     },
@@ -61,9 +61,9 @@ export default {
         {
           title: 'Guide',
           items: [
-            { label: 'Quick start', to: '/guide/quick-start/' },
-            { label: 'JavaScript API', to: '/guide/api/' },
-            { label: 'React', to: '/guide/react/' },
+            { label: 'Quick start', to: '/docs/guide/quick-start/' },
+            { label: 'JavaScript API', to: '/docs/guide/api/' },
+            { label: 'React', to: '/docs/guide/react/' },
           ],
         },
         {

@@ -233,6 +233,13 @@ paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs
 - Found while writing the limits: screen readers get nothing on the web. eframe's web runner
   doesn't pass the AccessKit tree to the browser ("not currently implemented"). To solve before 1.0.
 - The product page's embed snippet shows the SDK, and it links the guide.
+- One website (2026-12-01): the Docusaurus site is now all of `/paper/`: the front page has the
+  live demo (through the SDK; open, download .docx and .pdf, password prompt), features and the
+  embed snippet; the docs are under `/paper/docs/`. `apps/paper-web/www/index.html` is removed
+  (`test.html` stays as the local harness and is no longer published). Found and fixed: webpack
+  rewrote the SDK's run-time `import()` of the wasm loader, so the SDK could not start in any
+  webpack app; the import now carries `webpackIgnore`, with a unit test. CI's `browser` job runs
+  the built site's demo against the real wasm (`site.spec.mjs`).
 - Docs site (2026-12-01): `website/`, Docusaurus 3.10.2 over `docs/guide`, `VERSIONING.md` and
   `RELEASING.md` (one source; `.md` read as CommonMark), themed from the brand kit, published by
   `pages.yml` under `/paper/docs/`; CI job `docs` fails on broken links and anchors. npm

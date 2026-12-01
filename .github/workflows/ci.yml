@@ -121,6 +121,13 @@ jobs:
       - name: React demo and the fresh project in Chromium
         working-directory: packages/paper-react
         run: npm run test:browser
+      - name: The website's live demo in Chromium
+        run: |
+          (cd website && npm ci && npm run build)
+          mkdir -p packages/paper/.site
+          cp -r website/build packages/paper/.site/paper
+          cp -r packages/paper/wasm packages/paper/.site/paper/wasm
+          cd packages/paper && npx playwright test -c site.config.mjs
       - name: Keep the packed packages
         uses: actions/upload-artifact@v4
         with:
@@ -146,5 +153,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The website's demo imports the SDK from packages/paper.
+      - run: npm ci && npm run build
+        working-directory: packages/paper
       - run: npm ci && npm run build
         working-directory: website
