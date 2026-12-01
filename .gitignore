@@ -20,3 +20,7 @@ rustc-ice-*.txt
 # Editor settings
 /.idea/
 /.vscode/
+
+# npm packages packed by packages/scripts/pack.mjs
+/npm-dist/
+/packages/.consumer/

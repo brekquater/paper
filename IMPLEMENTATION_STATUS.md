@@ -233,6 +233,14 @@ paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs
 - Found while writing the limits: screen readers get nothing on the web. eframe's web runner
   doesn't pass the AccessKit tree to the browser ("not currently implemented"). To solve before 1.0.
 - The product page's embed snippet shows the SDK, and it links the guide.
+- Packaging (2026-12-01): `prepack` copies LICENSE and NOTICE into each package and checks the wasm
+  build; `packages/scripts/pack.mjs` packs both, checks their contents and writes `SHA256SUMS` and
+  `BUILDINFO.json`; `consumer-test.mjs` installs the tarballs into a fresh project and checks the
+  types (strict, `skipLibCheck: false`) and a Node server render, then builds a page that
+  `consumer.spec.mjs` opens in Chromium. CI's `browser` job runs all of it and keeps the tarballs
+  as the `npm-packages` artifact. `docs/RELEASING.md`: checklist, publishing (operator), rollback.
+  Verified locally with a placeholder wasm: pack contents, the fresh-project install, types and
+  server render. The real wasm and the browser part: CI.
 
 Verified locally: SDK 16 and React 8 tests, type tests. Not run locally: the xtask tests and the wasm
 build with `version()` (CI).

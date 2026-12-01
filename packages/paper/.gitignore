@@ -3,3 +3,5 @@ dist/
 wasm/
 test-results/
 playwright-report/
+LICENSE
+NOTICE

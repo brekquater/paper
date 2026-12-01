@@ -13,7 +13,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": false,
   "scripts": {
@@ -22,7 +24,8 @@
     "test": "npm run build && node --test test/unit.test.mjs",
     "example": "esbuild examples/react/App.tsx --bundle --format=esm --jsx=automatic --outfile=examples/react/app.js && PAPER_SERVE_ROOT=.. node ../paper/test/serve.mjs",
     "example:build": "esbuild examples/react/App.tsx --bundle --format=esm --jsx=automatic --outfile=examples/react/app.js",
-    "test:browser": "npm run build && npm run example:build && playwright test"
+    "test:browser": "npm run build && npm run example:build && playwright test",
+    "prepack": "npm run build && node ../scripts/prepack.mjs"
   },
   "peerDependencies": {
     "@brekquater/paper": "0.1.0-alpha.0",

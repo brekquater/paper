@@ -13,6 +13,7 @@ Status: **alpha (`0.1.0-alpha.0`), not yet published to npm.** Build it from sou
 | [React](react.md) | `<PaperEditor>`: props, ref, lifecycle |
 | [Browser support](browser-support.md) | Browsers, size and serving, CSP, clipboard, fonts, accessibility, known limits |
 | [Versioning](../VERSIONING.md) | One version for the wasm, the SDK and the React adapter |
+| [Releasing](../RELEASING.md) | Packing, checks, publishing and rolling back |
 
 Try it: the [product page](https://brekquater.github.io/paper/) runs the editor with a sample
 document. Examples in the repository: `packages/paper/examples/vanilla` (plain JavaScript) and

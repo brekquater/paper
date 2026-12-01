@@ -24,7 +24,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json --noEmit",
     "test": "npm run build && node --test test/unit.test.mjs",
-    "test:browser": "npm run build && playwright test"
+    "test:browser": "npm run build && playwright test",
+    "prepack": "npm run build && node ../scripts/prepack.mjs --wasm"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

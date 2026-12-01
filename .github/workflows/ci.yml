@@ -76,7 +76,9 @@ jobs:
         working-directory: packages/paper-react
 
   # The real editor in Chromium: the web build (as pages.yml builds it), then the SDK's browser test
-  # (examples/vanilla) and the React demo's (examples/react). No GPU: WebGL through SwiftShader.
+  # (examples/vanilla), the npm packages packed and installed in a fresh project
+  # (packages/scripts/pack.mjs, consumer-test.mjs), and the React demo's and that project's browser
+  # tests. No GPU: WebGL through SwiftShader. The packed tarballs are kept as an artifact.
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -111,11 +113,20 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm run test:browser
-      - name: React demo in Chromium
-        working-directory: packages/paper-react
+      - name: Pack the npm packages and install them in a fresh project
         run: |
-          npm ci
-          npm run test:browser
+          (cd packages/paper-react && npm ci)
+          node packages/scripts/pack.mjs
+          node packages/scripts/consumer-test.mjs
+      - name: React demo and the fresh project in Chromium
+        working-directory: packages/paper-react
+        run: npm run test:browser
+      - name: Keep the packed packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-packages
+          path: npm-dist
+          retention-days: 14
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v4
