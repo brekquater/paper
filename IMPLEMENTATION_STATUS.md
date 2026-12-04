@@ -233,6 +233,27 @@ paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs
 - Found while writing the limits: screen readers get nothing on the web. eframe's web runner
   doesn't pass the AccessKit tree to the browser ("not currently implemented"). To solve before 1.0.
 - The product page's embed snippet shows the SDK, and it links the guide.
+- One website (2026-12-01): the Docusaurus site is now all of `/paper/`: the front page has the
+  live demo (through the SDK; open, download .docx and .pdf, password prompt), features and the
+  embed snippet; the docs are under `/paper/docs/`. `apps/paper-web/www/index.html` is removed
+  (`test.html` stays as the local harness and is no longer published). Found and fixed: webpack
+  rewrote the SDK's run-time `import()` of the wasm loader, so the SDK could not start in any
+  webpack app; the import now carries `webpackIgnore`, with a unit test. CI's `browser` job runs
+  the built site's demo against the real wasm (`site.spec.mjs`).
+- Docs site (2026-12-01): `website/`, Docusaurus 3.10.2 over `docs/guide`, `VERSIONING.md` and
+  `RELEASING.md` (one source; `.md` read as CommonMark), themed from the brand kit, published by
+  `pages.yml` under `/paper/docs/`; CI job `docs` fails on broken links and anchors. npm
+  `overrides` pin patched `tinypool`, `serialize-javascript` and `uuid` (npm audit: 0). Checked
+  locally in the browser: front page and guide pages, light and dark, 375 px, no console errors.
+  No search yet.
+- Packaging (2026-12-01): `prepack` copies LICENSE and NOTICE into each package and checks the wasm
+  build; `packages/scripts/pack.mjs` packs both, checks their contents and writes `SHA256SUMS` and
+  `BUILDINFO.json`; `consumer-test.mjs` installs the tarballs into a fresh project and checks the
+  types (strict, `skipLibCheck: false`) and a Node server render, then builds a page that
+  `consumer.spec.mjs` opens in Chromium. CI's `browser` job runs all of it and keeps the tarballs
+  as the `npm-packages` artifact. `docs/RELEASING.md`: checklist, publishing (operator), rollback.
+  Verified locally with a placeholder wasm: pack contents, the fresh-project install, types and
+  server render. The real wasm and the browser part: CI.
 
 Verified locally: SDK 16 and React 8 tests, type tests. Not run locally: the xtask tests and the wasm
 build with `version()` (CI).

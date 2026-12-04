@@ -20,6 +20,11 @@ cd packages/paper; npm ci; npm run build
 The release build takes several minutes. You get `packages/paper/dist/` (the SDK) and
 `packages/paper/wasm/` (`paper_web.js` and `paper_web_bg.wasm`, about 70 MB raw).
 
+To install Paper into your app as packages, pack them: `node packages/scripts/pack.mjs` writes
+both tarballs to `npm-dist/`, then `npm install npm-dist/brekquater-paper-*.tgz
+npm-dist/brekquater-paper-react-*.tgz` in your project. CI also keeps each build's tarballs as the
+`npm-packages` artifact.
+
 ## 2. Serve the wasm
 
 Copy `packages/paper/wasm/` to your static files, for example `public/paper/0.1.0-alpha.0/`.

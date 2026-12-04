@@ -3,3 +3,5 @@ dist/
 examples/react/app.js
 test-results/
 playwright-report/
+LICENSE
+NOTICE

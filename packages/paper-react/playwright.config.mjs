@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 // The React demo in Chromium, against the real wasm in ../paper/wasm (packages/ is served).
 export default defineConfig({
   testDir: 'test',
-  testMatch: 'browser.spec.mjs',
+  testMatch: ['browser.spec.mjs', 'consumer.spec.mjs'],
   timeout: 300_000,
   use: {
     baseURL: 'http://127.0.0.1:8791',
