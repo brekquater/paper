@@ -140,6 +140,7 @@
       <nav>
         <a href="#demo">Demo</a>
         <a href="#embed" class="hide-sm">Embed</a>
+        <a href="https://github.com/brekquater/paper/tree/master/docs/guide" class="hide-sm">Docs</a>
         <a href="https://github.com/brekquater/paper">GitHub</a>
       </nav>
     </div>
@@ -209,19 +210,22 @@
     <section id="embed" class="embed">
       <div>
         <h2>A few lines to embed.</h2>
-        <p>Give Paper a canvas, then drive it from your code: run commands, load and export documents, and
-          listen for changes. Saves come to your app as events, never as downloads.</p>
-        <p><a href="https://github.com/brekquater/paper/tree/master/apps/paper-web">Component reference →</a></p>
+        <p>Give Paper an element, then drive it from your code: open and export documents, choose the
+          toolbar and what users may do, and listen for changes. Saves come to your app as events, never
+          as downloads. A React component is included.</p>
+        <p><a href="https://github.com/brekquater/paper/blob/master/docs/guide/quick-start.md">Quick start →</a>
+          &nbsp; <a href="https://github.com/brekquater/paper/blob/master/docs/guide/api.md">API reference →</a></p>
       </div>
-<pre><code><span class="k">import</span> init, { PaperEditor } <span class="k">from</span> <span class="s">"./pkg/paper_web.js"</span>;
+<pre><code><span class="k">import</span> { createEditor } <span class="k">from</span> <span class="s">"@brekquater/paper"</span>;
 
-<span class="k">await</span> init();
-<span class="k">const</span> editor = <span class="k">await</span> PaperEditor.create(canvas);
+<span class="k">const</span> editor = <span class="k">await</span> createEditor(element, {
+  toolbar: <span class="s">"basic"</span>, permissions: { readOnly: <span class="k">false</span> },
+});
 
-editor.load(<span class="s">"report.docx"</span>, bytes);   <span class="c">// open a document</span>
+<span class="k">await</span> editor.load(file);                 <span class="c">// a File, Blob or bytes</span>
 editor.on(<span class="s">"save"</span>, ({ name, bytes }) =&gt; store(name, bytes));
-editor.execute(<span class="s">"format.bold"</span>, <span class="s">""</span>);   <span class="c">// any command, by id</span>
-<span class="k">const</span> pdf = editor.export(<span class="s">"pdf"</span>);    <span class="c">// Uint8Array</span></code></pre>
+editor.execute(<span class="s">"format.bold"</span>);           <span class="c">// any command, by id</span>
+<span class="k">const</span> pdf = <span class="k">await</span> editor.export(<span class="s">"pdf"</span>); <span class="c">// Uint8Array</span></code></pre>
     </section>
   </main>
 

@@ -1,6 +1,7 @@
 # Paper Public API — Design Notes
 
-Status: proposal only. Names and types below are illustrative, not implemented APIs.
+Status: the original proposal, kept for its reasoning. **The implemented API is in
+[`docs/guide/api.md`](guide/api.md)**; where the two differ, the guide is right.
 
 ## Design goals
 

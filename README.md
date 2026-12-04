@@ -28,6 +28,11 @@ https://brekquater.github.io/paper/ (published from `master` by `.github/workflo
 Setup and baseline commands: [`docs/DEVELOPMENT_SETUP.md`](docs/DEVELOPMENT_SETUP.md). Building
 the web component and serving it: [`apps/paper-web/README.md`](apps/paper-web/README.md).
 
+## Using Paper
+
+The developer guide: [`docs/guide/`](docs/guide/README.md): quick start, JavaScript API, React,
+browser support and limits. Versioning: [`docs/VERSIONING.md`](docs/VERSIONING.md).
+
 ## Documents
 
 - [`PRD.md`](PRD.md): scope and requirements.

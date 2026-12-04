@@ -220,6 +220,23 @@ the File tab and Share and keeps Backstage shut in `paint_window`, whatever aske
 Not run locally: the engine and
 paper-web Rust tests (`policy.rs`, `api/tests.rs`) and the wasm build of `web.rs`; CI runs them.
 
+## M5: developer guide and versioning (started 2026-12-01)
+
+- Guide `docs/guide/`: quick start (build, serve compressed under a versioned path, plain JS and
+  React), JavaScript API reference, React, browser support and limits (CSP, clipboard, fonts,
+  accessibility). An SDK test fails when an export or editor method is missing from `api.md`.
+- Versioning `docs/VERSIONING.md`: one version for the Cargo workspace, both npm packages and the
+  wasm build, reset from upstream's 0.18.1 to `0.1.0-alpha.0`. The wasm reports
+  `PaperEditor.version()`; `createEditor` refuses another version (`version-mismatch`) before
+  mounting. `cargo xtask version set` moves the npm files and `VERSION` too; the xtask test
+  `every_version_agrees` checks them.
+- Found while writing the limits: screen readers get nothing on the web. eframe's web runner
+  doesn't pass the AccessKit tree to the browser ("not currently implemented"). To solve before 1.0.
+- The product page's embed snippet shows the SDK, and it links the guide.
+
+Verified locally: SDK 16 and React 8 tests, type tests. Not run locally: the xtask tests and the wasm
+build with `version()` (CI).
+
 ## Milestones
 
 - [x] M0 — baseline audit (done 2026-11-22)

@@ -19,6 +19,8 @@ export interface WasmModule {
     importFormats(): string[];
     exportFormats(): string[];
     commands(): string[];
+    /** Missing in builds older than the version check. */
+    version?(): string;
   };
 }
 
