@@ -43,7 +43,7 @@ cargo build --profile web-release --target wasm32-unknown-unknown -p paper-web
 ```powershell
 & "$env:LOCALAPPDATA\trunkrs\trunk\cache\wasm-bindgen-0.2.129\wasm-bindgen.exe" --target web --weak-refs --remove-name-section --remove-producers-section --out-dir apps\paper-web\www\pkg target\wasm32-unknown-unknown\web-release\paper_web.wasm
 ```
-3. Serve `www/` and open http://127.0.0.1:8772/:
+3. Serve `www/` and open http://127.0.0.1:8772/test.html:
 ```powershell
 python -m http.server 8772 --bind 127.0.0.1 --directory apps\paper-web\www
 ```
@@ -61,9 +61,8 @@ the host's web server decides what users download. `python -m http.server` does 
 --enable-multivalue`) shrinks the raw file to 59.9 MB but the Brotli download grows to 15.2 MB, and
 it adds about 8 minutes, so it is not part of the build.
 
-`www/index.html` is the product page: the editor with a sample document, Open and Download
-buttons, and a loading bar while the wasm downloads. `.github/workflows/pages.yml` builds it and
-publishes `www/` (with the brand kit under `brand/`) to GitHub Pages on every push to `master`.
+The public website, with the live demo, is `website/` (Docusaurus); `.github/workflows/pages.yml`
+builds this wasm into it and publishes it to GitHub Pages on every push to `master`.
 
 `www/test.html` is the test page: two editors, each edited through its own ribbon, with host-side
 Export DOCX, Load file, Destroy and Mount again buttons, a live view of each editor's events, and

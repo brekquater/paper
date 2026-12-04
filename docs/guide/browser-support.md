@@ -23,6 +23,12 @@ What follows separates what has been **checked** from what is only **expected** 
 - Cache it under a versioned path (`/paper/0.1.0-alpha.0/`). The SDK refuses a mismatched version
   with `version-mismatch` ([Versioning](../VERSIONING.md)).
 
+## Bundlers
+
+The SDK loads `paper_web.js` with a run-time `import()` from `assets`, marked so Vite and webpack
+leave it to the browser. With webpack (Next.js and others), **set `assets`**: the default location
+is resolved from the module's own URL, which webpack replaces at build time.
+
 ## Content Security Policy
 
 Checked by reading the code, not yet against a real CSP header. A page that serves Paper from its

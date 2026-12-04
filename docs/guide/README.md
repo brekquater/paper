@@ -15,7 +15,7 @@ Status: **alpha (`0.1.0-alpha.0`), not yet published to npm.** Build it from sou
 | [Versioning](../VERSIONING.md) | One version for the wasm, the SDK and the React adapter |
 | [Releasing](../RELEASING.md) | Packing, checks, publishing and rolling back |
 
-Try it: the [product page](https://brekquater.github.io/paper/) runs the editor with a sample
+Try it: the [live demo](https://brekquater.github.io/paper/) runs the editor with a sample
 document. Examples in the repository: `packages/paper/examples/vanilla` (plain JavaScript) and
 `packages/paper-react/examples/react` (React, every option).
 

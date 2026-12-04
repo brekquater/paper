@@ -28,7 +28,9 @@ export type Loader = (assets: URL) => Promise<WasmModule>;
 
 /** Fetches the wasm-bindgen glue and the `.wasm` from `assets` and starts them. */
 const defaultLoader: Loader = async (assets) => {
-  const glue = await import(/* @vite-ignore */ new URL('paper_web.js', assets).href);
+  // Both comments keep bundlers from rewriting this run-time URL into one of their own module
+  // lookups, which fails (webpack: "Cannot find module"). The file is loaded by the browser.
+  const glue = await import(/* webpackIgnore: true */ /* @vite-ignore */ new URL('paper_web.js', assets).href);
   await glue.default({ module_or_path: new URL('paper_web_bg.wasm', assets) });
   return glue as WasmModule;
 };
