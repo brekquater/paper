@@ -733,7 +733,7 @@ checksum = "9071f285ed78f04f37d675abaaef5de7689e2f30a216c8dc6795465d81910a13"
 dependencies = [
  "alloc-no-stdlib 3.0.0",
  "alloc-stdlib 0.3.0",
- "brotli-decompressor 6.4.1",
+ "brotli-decompressor 6.4.2",
 ]
 
 [[package]]
@@ -748,9 +748,9 @@ dependencies = [
 
 [[package]]
 name = "brotli-decompressor"
-version = "6.4.1"
+version = "6.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50986a054f56ca3e15382f3c09abee2bf494c00311b238daae118a06bc1c15f1"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
 dependencies = [
  "alloc-no-stdlib 3.0.0",
  "alloc-stdlib 0.3.0",
@@ -1817,7 +1817,7 @@ name = "craft-metadata"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=243d68e12d05e89122db6d154924bf1992e10d38#243d68e12d05e89122db6d154924bf1992e10d38"
 dependencies = [
- "brotli-decompressor 6.4.1",
+ "brotli-decompressor 6.4.2",
  "chrono",
  "craft-tiff",
  "quick-xml 0.41.0",
@@ -5653,7 +5653,7 @@ dependencies = [
 name = "paper-fonts"
 version = "0.1.0-alpha.0"
 dependencies = [
- "brotli-decompressor 6.4.1",
+ "brotli-decompressor 6.4.2",
  "harfrust 0.13.3",
  "kurbo",
  "log",
@@ -9232,7 +9232,7 @@ version = "0.2.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6a992b57b3d1ee972b2e3fd9225e44793104d49818836dd812d5459187712dd"
 dependencies = [
- "brotli-decompressor 6.4.1",
+ "brotli-decompressor 6.4.2",
  "bytes",
  "flate2",
 ]
